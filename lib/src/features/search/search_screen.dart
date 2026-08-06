@@ -1,0 +1,194 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/providers.dart';
+import '../../data/models.dart';
+import '../../widgets/add_result_dialog.dart';
+import '../../widgets/book_tile.dart';
+
+class SearchScreen extends ConsumerStatefulWidget {
+  const SearchScreen({super.key});
+
+  @override
+  ConsumerState<SearchScreen> createState() => _SearchScreenState();
+}
+
+class _SearchScreenState extends ConsumerState<SearchScreen> {
+  final _controller = TextEditingController();
+  Timer? _debounce;
+  bool _searched = false;
+
+  Book? _libraryExact;
+  List<Book> _libraryClose = [];
+  Book? _checkExact;
+  List<Book> _checkClose = [];
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onChanged(String q) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 250), () => _search(q));
+  }
+
+  Future<void> _search(String q) async {
+    final repo = ref.read(booksRepositoryProvider);
+    final (libExact, libClose) = await repo.lookupInLibrary(q);
+    final (checkExact, checkClose) = await repo.lookupInCheck(q);
+    if (!mounted) return;
+    setState(() {
+      _searched = true;
+      _libraryExact = libExact;
+      _libraryClose = libClose;
+      _checkExact = checkExact;
+      _checkClose = checkClose;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: TextField(
+          controller: _controller,
+          autofocus: true,
+          decoration: const InputDecoration(
+            hintText: 'Search books…',
+            border: InputBorder.none,
+          ),
+          onChanged: _onChanged,
+        ),
+      ),
+      body: !_searched
+          ? const Center(child: Text('Type to search your library and check list'))
+          : ListView(
+              children: [
+                _section(
+                  context,
+                  'Library',
+                  _libraryExact == null ? _libraryClose : [_libraryExact!],
+                  exact: _libraryExact != null,
+                  onBook: (b) => _libraryActions(context, b),
+                ),
+                _section(
+                  context,
+                  'Check list',
+                  _checkExact == null ? _checkClose : [_checkExact!],
+                  exact: _checkExact != null,
+                  onBook: (b) => _checkActions(context, b),
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _section(
+    BuildContext context,
+    String title,
+    List<Book> books, {
+    required bool exact,
+    required void Function(Book) onBook,
+  }) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+          child: Text(
+            '$title${exact ? '' : ' — close matches'}',
+            style: theme.textTheme.titleSmall,
+          ),
+        ),
+        if (books.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text('No matches', style: theme.textTheme.bodySmall),
+          )
+        else
+          for (final b in books) BookTile(book: b, onTap: () => onBook(b)),
+      ],
+    );
+  }
+
+  Future<void> _libraryActions(BuildContext context, Book book) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.collections_bookmark),
+              title: Text(book.display),
+              subtitle: const Text('In your library'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline),
+              title: const Text('Remove from library'),
+              onTap: () => Navigator.pop(ctx, 'remove'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (action != 'remove' || !mounted) return;
+    await ref.read(booksRepositoryProvider).removeFromLibrary(book.title);
+    _invalidate();
+    _search(_controller.text);
+  }
+
+  Future<void> _checkActions(BuildContext context, Book book) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.checklist),
+              title: Text(book.display),
+              subtitle: const Text('On your check list'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.library_add_outlined),
+              title: const Text('I own this — add to library'),
+              onTap: () => Navigator.pop(ctx, 'own'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline),
+              title: const Text('Remove from check list'),
+              onTap: () => Navigator.pop(ctx, 'remove'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (action == null || !mounted) return;
+    final repo = ref.read(booksRepositoryProvider);
+    if (action == 'own') {
+      final res = await repo.addToLibrary(Book(book.title, book.author));
+      if (!context.mounted) return;
+      await showAddResultDialog(context, res, isLibrary: true);
+    } else if (action == 'remove') {
+      await repo.removeFromCheck(book.title);
+    }
+    if (!mounted) return;
+    _invalidate();
+    _search(_controller.text);
+  }
+
+  void _invalidate() {
+    ref.invalidate(allLibraryProvider);
+    ref.invalidate(allCheckProvider);
+    ref.invalidate(countsProvider);
+    ref.invalidate(matchesProvider);
+    ref.invalidate(missingProvider);
+  }
+}
