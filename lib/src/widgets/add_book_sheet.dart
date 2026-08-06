@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../data/models.dart';
+import '../features/scan/scan_screen.dart';
 
 /// Result of the add-book sheet.
 class AddedBook {
@@ -9,9 +13,9 @@ class AddedBook {
   const AddedBook(this.title, this.author, [this.isbn]);
 }
 
-/// Modal bottom sheet for entering a book's title and optional author.
-/// Returns an [AddedBook] via Navigator.pop, or null if cancelled.
-class AddBookSheet extends StatefulWidget {
+/// Modal bottom sheet for entering a book's title and optional author, with a
+/// barcode-scan button that auto-fills from Open Library.
+class AddBookSheet extends ConsumerStatefulWidget {
   final String actionLabel;
 
   const AddBookSheet({super.key, required this.actionLabel});
@@ -30,18 +34,31 @@ class AddBookSheet extends StatefulWidget {
   }
 
   @override
-  State<AddBookSheet> createState() => _AddBookSheetState();
+  ConsumerState<AddBookSheet> createState() => _AddBookSheetState();
 }
 
-class _AddBookSheetState extends State<AddBookSheet> {
+class _AddBookSheetState extends ConsumerState<AddBookSheet> {
   final _title = TextEditingController();
   final _author = TextEditingController();
+  String? _isbn;
 
   @override
   void dispose() {
     _title.dispose();
     _author.dispose();
     super.dispose();
+  }
+
+  Future<void> _scan() async {
+    final scanned = await Navigator.of(context).push<ScannedBook>(
+      MaterialPageRoute(builder: (_) => const ScanScreen()),
+    );
+    if (scanned == null || !mounted) return;
+    setState(() {
+      _title.text = scanned.title;
+      _author.text = scanned.author;
+      _isbn = scanned.isbn;
+    });
   }
 
   void _submit() {
@@ -51,7 +68,7 @@ class _AddBookSheetState extends State<AddBookSheet> {
           .showSnackBar(const SnackBar(content: Text('Title is required')));
       return;
     }
-    Navigator.pop(context, AddedBook(title, _author.text.trim()));
+    Navigator.pop(context, AddedBook(title, _author.text.trim(), _isbn));
   }
 
   @override
@@ -69,9 +86,14 @@ class _AddBookSheetState extends State<AddBookSheet> {
               controller: _title,
               autofocus: true,
               textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Title',
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
+                suffixIcon: IconButton(
+                  icon: const Icon(Icons.qr_code_scanner),
+                  tooltip: 'Scan barcode',
+                  onPressed: _scan,
+                ),
               ),
             ),
             const SizedBox(height: 12),
@@ -84,6 +106,10 @@ class _AddBookSheetState extends State<AddBookSheet> {
                 border: OutlineInputBorder(),
               ),
             ),
+            if (_isbn != null) ...[
+              const SizedBox(height: 8),
+              Text('ISBN: $_isbn', style: Theme.of(context).textTheme.bodySmall),
+            ],
             const SizedBox(height: 16),
             FilledButton(
               onPressed: _submit,

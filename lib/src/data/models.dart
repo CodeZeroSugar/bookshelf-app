@@ -91,3 +91,16 @@ class Counts {
 
   const Counts(this.check, this.library, this.matches);
 }
+
+/// Result of a successful barcode scan + Open Library lookup.
+class ScannedBook {
+  final String title;
+  final String author;
+  final String isbn;
+
+  const ScannedBook({
+    required this.title,
+    required this.author,
+    required this.isbn,
+  });
+}
