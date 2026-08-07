@@ -13,7 +13,7 @@ Future<void> showAddResultDialog(
   final title = res.existing?.book.title ?? res.hit?.checkTitle ?? 'Book';
 
   if (res.added == 1) {
-    lines.add('Added to ${isLibrary ? 'your library' : 'the check list'}.');
+    lines.add('Added to ${isLibrary ? 'your library' : 'the wishlist'}.');
   }
   if (res.existing != null) {
     final e = res.existing!;
@@ -23,7 +23,7 @@ Future<void> showAddResultDialog(
   }
   if (res.hit != null) {
     lines.add(
-        'MATCH: "$title" is on the check-against list${res.hit!.checkAuthor.isEmpty ? '' : ' (${res.hit!.checkAuthor})'}.');
+        'MATCH: "$title" is on your wishlist${res.hit!.checkAuthor.isEmpty ? '' : ' (${res.hit!.checkAuthor})'}.');
   }
 
   return showDialog<void>(

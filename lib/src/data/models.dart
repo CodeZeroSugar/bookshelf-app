@@ -92,6 +92,9 @@ class Counts {
   const Counts(this.check, this.library, this.matches);
 }
 
+/// Result of editing a book's title/author.
+enum EditStatus { ok, notFound, duplicate, emptyTitle }
+
 /// Result of a successful barcode scan + Open Library lookup.
 class ScannedBook {
   final String title;

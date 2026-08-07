@@ -36,32 +36,85 @@ void main() {
     expect(book!.author, '');
   });
 
-  test('update author sets, fixes, and clears', () async {
+  test('update sets, clears, and retitles a library book', () async {
     await repo.addToLibrary(const Book('The Old Truck', ''));
 
-    final (t, found, _) =
-        await repo.updateLibraryAuthor('the old truck', 'Jerome Pumphrey');
-    expect(found, isTrue);
-    expect(t, 'The Old Truck');
-
+    var (status, _) = await repo.updateLibrary(
+      const Book('The Old Truck', ''),
+      const Book('The Old Truck', 'Jerome Pumphrey'),
+    );
+    expect(status, EditStatus.ok);
     var (book, _) = await repo.lookupInLibrary('The Old Truck');
     expect(book!.author, 'Jerome Pumphrey');
 
-    await repo.updateLibraryAuthor('The Old Truck', 'Correct Author');
-    (book, _) = await repo.lookupInLibrary('the old truck');
-    expect(book!.author, 'Correct Author');
-
-    await repo.updateLibraryAuthor('the old truck', '');
-    (book, _) = await repo.lookupInLibrary('the old truck');
+    (status, _) = await repo.updateLibrary(
+      const Book('The Old Truck', 'Jerome Pumphrey'),
+      const Book('The Old Truck', ''),
+    );
+    expect(status, EditStatus.ok);
+    (book, _) = await repo.lookupInLibrary('The Old Truck');
     expect(book!.author, '');
+
+    (status, _) = await repo.updateLibrary(
+      const Book('The Old Truck', ''),
+      const Book('The Old Truck II', 'Someone'),
+    );
+    expect(status, EditStatus.ok);
+    (book, _) = await repo.lookupInLibrary('The Old Truck II');
+    expect(book, isNotNull);
+    expect(book!.author, 'Someone');
+    final (old, _) = await repo.lookupInLibrary('The Old Truck');
+    expect(old, isNull);
+  });
+
+  test('update rejects blank title', () async {
+    await repo.addToLibrary(const Book('The Old Truck', ''));
+    final (status, _) = await repo.updateLibrary(
+      const Book('The Old Truck', ''),
+      const Book('   ', 'Jerome Pumphrey'),
+    );
+    expect(status, EditStatus.emptyTitle);
+  });
+
+  test('update rejects a duplicate title', () async {
+    await repo.addToLibrary(const Book('The Old Truck', ''));
+    await repo.addToLibrary(const Book('Swimmy', 'Leo Lionni'));
+    final (status, _) = await repo.updateLibrary(
+      const Book('The Old Truck', ''),
+      const Book('swimmy!', 'Other'),
+    );
+    expect(status, EditStatus.duplicate);
   });
 
   test('update miss returns close matches', () async {
     await repo.addToLibrary(const Book('The Old Truck', ''));
-    final (_, found, close) =
-        await repo.updateLibraryAuthor('the old truk', 'X');
-    expect(found, isFalse);
+    final (status, close) = await repo.updateLibrary(
+      const Book('the old truk', ''),
+      const Book('the old truk', 'X'),
+    );
+    expect(status, EditStatus.notFound);
     expect(close.map((b) => b.title), contains('The Old Truck'));
+  });
+
+  test('update wishlist edits title and re-syncs matches', () async {
+    await repo.addToCheck(const Book('A', ''));
+    await repo.addToLibrary(const Book('A', ''));
+
+    var m = await repo.matches();
+    expect(m.length, 1);
+
+    final (status, _) = await repo.updateCheck(
+      const Book('A', ''),
+      const Book('B', 'Author'),
+    );
+    expect(status, EditStatus.ok);
+
+    final (book, _) = await repo.lookupInCheck('B');
+    expect(book, isNotNull);
+    expect(book!.author, 'Author');
+
+    m = await repo.matches();
+    expect(m.length, 0);
   });
 
   test('remove exact and via close-match suggestion', () async {

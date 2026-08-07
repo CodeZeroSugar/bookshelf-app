@@ -29,6 +29,7 @@ class BooksRepository {
             normalizedTitle: norm,
           ),
         );
+    await _syncMatches();
     return const AddResult(added: 1);
   }
 
@@ -55,6 +56,7 @@ class BooksRepository {
             isbn: Value(isbn),
           ),
         );
+    await _syncMatches();
     return AddResult(added: 1, hit: await _checkHit(norm));
   }
 
@@ -70,19 +72,65 @@ class BooksRepository {
 
   // --- updates / removals -------------------------------------------------
 
-  /// Returns (displayTitle, found); on a miss returns close matches instead.
-  Future<(String?, bool, List<Book>)> updateLibraryAuthor(
-    String title,
-    String newAuthor,
-  ) async {
-    final norm = normalize(title);
-    final row = await _getLibraryRow(norm);
-    if (row == null) {
-      return (null, false, await _closeMatches('user_library', norm));
+  /// Edits a library book's title and/or author. The title is the uniqueness
+  /// key, so an empty or duplicate title is rejected.
+  Future<(EditStatus, List<Book>)> updateLibrary(Book current, Book updated) {
+    return _update('user_library', current, updated);
+  }
+
+  /// Edits a wishlist (check-against) book's title and/or author.
+  Future<(EditStatus, List<Book>)> updateCheck(Book current, Book updated) {
+    return _update('check_against', current, updated);
+  }
+
+  Future<(EditStatus, List<Book>)> _update(
+      String table, Book current, Book updated) async {
+    final curNorm = normalize(current.title);
+    final newNorm = normalize(updated.title);
+    if (newNorm.isEmpty) return (EditStatus.emptyTitle, const <Book>[]);
+
+    if (table == 'user_library') {
+      final row = await _getLibraryRow(curNorm);
+      if (row == null) {
+        return (EditStatus.notFound, await _closeMatches('user_library', curNorm));
+      }
+      if (newNorm != curNorm) {
+        final clash = await (db.select(db.userLibrary)
+              ..where((t) =>
+                  t.normalizedTitle.equals(newNorm) & t.id.isNotValue(row.id)))
+            .getSingleOrNull();
+        if (clash != null) return (EditStatus.duplicate, const <Book>[]);
+      }
+      await (db.update(db.userLibrary)
+            ..where((t) => t.normalizedTitle.equals(curNorm)))
+          .write(UserLibraryCompanion(
+            title: Value(updated.title),
+            author: Value(updated.author),
+            normalizedTitle: Value(newNorm),
+          ));
+    } else {
+      final row = await _getCheckRow(curNorm);
+      if (row == null) {
+        return (EditStatus.notFound, await _closeMatches('check_against', curNorm));
+      }
+      if (newNorm != curNorm) {
+        final clash = await (db.select(db.checkAgainst)
+              ..where((t) =>
+                  t.normalizedTitle.equals(newNorm) & t.id.isNotValue(row.id)))
+            .getSingleOrNull();
+        if (clash != null) return (EditStatus.duplicate, const <Book>[]);
+      }
+      await (db.update(db.checkAgainst)
+            ..where((t) => t.normalizedTitle.equals(curNorm)))
+          .write(CheckAgainstCompanion(
+            title: Value(updated.title),
+            author: Value(updated.author),
+            normalizedTitle: Value(newNorm),
+          ));
     }
-    await (db.update(db.userLibrary)..where((t) => t.normalizedTitle.equals(norm)))
-        .write(UserLibraryCompanion(author: Value(newAuthor)));
-    return (row.title, true, const <Book>[]);
+
+    await _syncMatches();
+    return (EditStatus.ok, const <Book>[]);
   }
 
   Future<(bool, List<Book>)> removeFromLibrary(String title) async {
@@ -90,7 +138,10 @@ class BooksRepository {
     final deleted = await (db.delete(db.userLibrary)
           ..where((t) => t.normalizedTitle.equals(norm)))
         .go();
-    if (deleted > 0) return (true, const <Book>[]);
+    if (deleted > 0) {
+      await _syncMatches();
+      return (true, const <Book>[]);
+    }
     return (false, await _closeMatches('user_library', norm));
   }
 
@@ -99,7 +150,10 @@ class BooksRepository {
     final deleted = await (db.delete(db.checkAgainst)
           ..where((t) => t.normalizedTitle.equals(norm)))
         .go();
-    if (deleted > 0) return (true, const <Book>[]);
+    if (deleted > 0) {
+      await _syncMatches();
+      return (true, const <Book>[]);
+    }
     return (false, await _closeMatches('check_against', norm));
   }
 
@@ -156,7 +210,13 @@ class BooksRepository {
   // --- compare / matches --------------------------------------------------
 
   /// Recomputes and stores library/check-against overlaps, then returns them.
+  /// Also run internally after every mutation so matches stay in sync.
   Future<List<Match>> compare() async {
+    await _syncMatches();
+    return matches();
+  }
+
+  Future<void> _syncMatches() async {
     final checkRows = await db.select(db.checkAgainst).get();
     final checkByNorm = {for (final c in checkRows) c.normalizedTitle: c};
 
@@ -175,7 +235,6 @@ class BooksRepository {
     }
 
     await _pruneStaleMatches();
-    return matches();
   }
 
   Future<List<Match>> matches() async {
@@ -217,13 +276,16 @@ class BooksRepository {
     switch (scope) {
       case 'check':
         final deleted = await db.delete(db.checkAgainst).go();
+        await _syncMatches();
         return deleted;
       case 'library':
         final deleted = await db.delete(db.userLibrary).go();
+        await _syncMatches();
         return deleted;
       case 'all':
         final c = await db.delete(db.checkAgainst).go();
         final l = await db.delete(db.userLibrary).go();
+        await _syncMatches();
         return c + l;
       default:
         throw ArgumentError('unknown scope: $scope');

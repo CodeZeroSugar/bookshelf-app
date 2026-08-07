@@ -1,22 +1,24 @@
 # Bookshelf
 
-Check what books you already own against a "books to check against" list so
-you don't buy the same book twice. Local-first Android app: all data lives
-on-device in SQLite, so there's no server, account, or network needed for
-day-to-day use.
+Check what books you already own against a wishlist so you don't buy the same
+book twice. Local-first Android app: all data lives on-device in SQLite, so
+there's no server, account, or network needed for day-to-day use.
 
 Mobile sibling of [bookshelf-db](https://github.com/CodeZeroSugar/bookshelf-db)
-(a Go CLI + Postgres tool for desktop bulk ingestion). The two interoperate
-through a shared JSON shape, and the matching semantics are identical.
+(a Go CLI + Postgres tool for desktop bulk ingestion; the app's "wishlist" is
+its "check-against" list). The two interoperate through a shared JSON shape,
+and the matching semantics are identical.
 
 ## Features
 
-- **Dashboard** — live counts of your library, check list, and overlaps
-- **Library** and **Check List** — add, edit, and remove books; adding a
-  duplicate reports the existing entry and re-alerts any check-against hit
+- **Dashboard** — live counts of your library, wishlist, and overlaps; tap a
+  card to jump to that section
+- **Library** and **Wishlist** — add, edit, and remove books; adding a
+  duplicate reports the existing entry and re-alerts any wishlist hit
 - **Search** — fuzzy title search with close-match suggestions for typos
-- **Compare** — records library/check-against overlaps and lists them
-- **Missing** — check-against books you don't own yet
+- **Compare** — records library/wishlist overlaps and lists them (updates
+  automatically)
+- **Missing** — wishlist books you don't own yet
 - **Barcode scanning** — scan an EAN-13/ISBN-13 barcode, look up title/author
   via the free keyless Open Library API, and auto-fill the add form
   (ISBN is cached per book, so re-scans skip the network)
@@ -46,7 +48,7 @@ from Settings.
 
 Uniqueness is by **normalized title**: lowercased, punctuation stripped,
 whitespace collapsed. Adding a book that's already present reports the
-existing entry (and any check-against hit); a title that doesn't match
+existing entry (and any wishlist hit); a title that doesn't match
 exactly offers close matches by edit-distance similarity. This mirrors the
 desktop tool's matching exactly, so the two stay consistent.
 

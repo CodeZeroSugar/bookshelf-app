@@ -34,7 +34,13 @@ final _router = GoRouter(
   routes: [
     GoRoute(path: '/', builder: (_, _) => const HomeShell()),
     GoRoute(path: '/search', builder: (_, _) => const SearchScreen()),
-    GoRoute(path: '/compare', builder: (_, _) => const CompareScreen()),
+    GoRoute(
+      path: '/compare',
+      builder: (context, state) => CompareScreen(
+        initialTab:
+            state.uri.queryParameters['tab'] == 'missing' ? 1 : 0,
+      ),
+    ),
     GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
   ],
 );

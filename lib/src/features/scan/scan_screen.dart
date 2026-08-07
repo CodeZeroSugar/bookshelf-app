@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../core/isbn.dart';
 import '../../core/providers.dart';
 import '../../data/models.dart';
 
@@ -32,8 +33,18 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     if (raw == null) return;
 
     _processing = true;
+    final isbn = Isbn.normalize(raw);
+    if (isbn == null) {
+      _processing = false;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Unrecognized barcode "$raw" — try another angle or enter it manually'),
+        ),
+      );
+      return;
+    }
     final client = ref.read(openLibraryClientProvider);
-    final book = await client.lookup(raw);
+    final book = await client.lookup(isbn);
     if (!mounted) return;
 
     if (book == null) {
@@ -48,7 +59,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
 
     await _controller.stop();
     if (!mounted) return;
-    Navigator.pop(context, ScannedBook(title: book.title, author: book.author, isbn: raw));
+    Navigator.pop(context, ScannedBook(title: book.title, author: book.author, isbn: isbn));
   }
 
   @override

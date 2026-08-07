@@ -20,10 +20,47 @@ void main() {
       expect(Isbn.normalize('not-a-barcode'), isNull);
       expect(Isbn.normalize(''), isNull);
     });
+
+    test('converts UPC-A to ISBN-13', () {
+      expect(Isbn.normalize('780306406157'), '9780306406157');
+      expect(Isbn.upcToIsbn13('780306406157'), '9780306406157');
+      expect(Isbn.isValidIsbn13('9780306406157'), isTrue);
+    });
+
+    test('converts UPC-A reported as EAN-13 with a leading zero', () {
+      expect(Isbn.normalize('0780306406157'), '9780306406157');
+    });
+
+    test('rejects UPC-A that does not form a valid ISBN-13', () {
+      expect(Isbn.upcToIsbn13('780306406158'), isNull);
+      expect(Isbn.normalize('780306406158'), isNull);
+    });
+  });
+
+  group('unwrapBooksResponse', () {
+    test('unwraps the /api/books envelope', () {
+      final payload = {
+        'ISBN:9780060256654': {
+          'title': 'The Giving Tree',
+          'authors': [
+            {'key': '/authors/OL548174A'},
+          ],
+        },
+      };
+      final entry = unwrapBooksResponse(payload, 'ISBN:9780060256654');
+      expect(entry, isNotNull);
+      expect(entry!['title'], 'The Giving Tree');
+      expect(entry['authors'], isA<List>());
+    });
+
+    test('returns null when the ISBN is missing from the envelope', () {
+      expect(unwrapBooksResponse({}, 'ISBN:9780060256654'), isNull);
+      expect(unwrapBooksResponse('not a map', 'ISBN:9780060256654'), isNull);
+    });
   });
 
   group('OpenLibraryClient', () {
-    test('parses title and first author', () async {
+    test('joins all authors', () async {
       final client = OpenLibraryClient(
         fetch: (isbn) async => {
           'title': 'Swimmy',
@@ -36,7 +73,23 @@ void main() {
       final book = await client.lookup('9780306406157');
       expect(book, isNotNull);
       expect(book!.title, 'Swimmy');
-      expect(book.author, 'Leo Lionni');
+      expect(book.author, 'Leo Lionni and Someone Else');
+    });
+
+    test('joins three authors with Oxford comma and skips empty names', () async {
+      final client = OpenLibraryClient(
+        fetch: (isbn) async => {
+          'title': 'Trio',
+          'authors': [
+            {'name': 'Leo Lionni'},
+            {'key': '/authors/OLX', 'name': ''},
+            {'name': 'Maurice Sendak'},
+            {'name': 'Mo Willems'},
+          ],
+        },
+      );
+      final book = await client.lookup('9780306406157');
+      expect(book!.author, 'Leo Lionni, Maurice Sendak, and Mo Willems');
     });
 
     test('handles missing author', () async {

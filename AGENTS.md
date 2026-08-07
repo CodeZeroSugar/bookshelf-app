@@ -3,14 +3,15 @@
 ## Overview
 
 Bookshelf is a **local-first, offline Android** Flutter app: check books you
-own against a "books to check against" list so you don't buy the same book
-twice. All data lives on-device in SQLite (drift); no server, auth, or network
-is required for core features. Barcode scanning uses the free keyless Open
-Library API for ISBN → title lookups.
+own against a wishlist so you don't buy the same book twice. All data lives
+on-device in SQLite (drift); no server, auth, or network is required for core
+features. Barcode scanning uses the free keyless Open Library API for
+ISBN → title lookups.
 
 It is the mobile sibling of `bookshelf-db`, a Go CLI + Postgres tool used for
-desktop bulk ingestion. The two interoperate through a shared JSON shape
-(`{"title", "author"}`), and the matching semantics are ported 1:1 into Dart.
+desktop bulk ingestion (its "check-against" list is the app's "wishlist"). The
+two interoperate through a shared JSON shape (`{"title", "author"}`), and the
+matching semantics are ported 1:1 into Dart.
 
 ## Commands
 
@@ -48,7 +49,7 @@ lib/
       books_repository.dart        BooksRepository: port of bookshelf-db store.Store
       models.dart                  plain Dart models (no drift imports)
     features/
-      home_shell.dart              3 tabs: Dashboard, Library, Check List
+      home_shell.dart              3 tabs: Dashboard, Library, Wishlist
       dashboard/ library/ search/ compare/ settings/ scan/
     widgets/                       shared UI: add_book_sheet, add_result_dialog, close_match_picker, book_tile
 test/                              matching, repository, export/import, isbn lookup, widget tests
@@ -58,7 +59,12 @@ test/                              matching, repository, export/import, isbn loo
 
 - **Matching semantics must stay aligned with `bookshelf-db`**: uniqueness is
   by normalized title; adding a duplicate reports the existing entry plus any
-  check-against hit; misses return close-match suggestions.
+  check-against hit (the app's "wishlist"); misses return close-match
+  suggestions.
+- **Matches are derived data**: `BooksRepository` re-syncs the matches table
+  after every mutation (`addToLibrary`, `addToCheck`, removals, `clear`), so
+  the UI never runs compare manually. Keep that invariant when changing the
+  repository.
 - **Models stay drift-free**: `lib/src/data/models.dart` has no drift imports.
 - **Schema changes**: bump `schemaVersion`, add an `onUpgrade` step in
   `database.dart`, run build_runner to regen `database.g.dart`, and update tests.

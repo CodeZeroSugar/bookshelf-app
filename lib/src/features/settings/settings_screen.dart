@@ -42,7 +42,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
           ListTile(
             leading: const Icon(Icons.file_open),
-            title: const Text('Import JSON into check list'),
+            title: const Text('Import JSON into wishlist'),
             subtitle: const Text('Same format as the desktop export'),
             onTap: () => _import(context, ref, isLibrary: false),
           ),
@@ -58,13 +58,13 @@ class SettingsScreen extends ConsumerWidget {
           ),
           ListTile(
             leading: const Icon(Icons.delete_outline),
-            title: const Text('Clear check list'),
+            title: const Text('Clear wishlist'),
             onTap: () => _clear(context, ref, 'check'),
           ),
           ListTile(
             leading: const Icon(Icons.delete_forever),
             title: const Text('Clear everything'),
-            subtitle: const Text('Deletes library and check list'),
+            subtitle: const Text('Deletes library and wishlist'),
             onTap: () => _clear(context, ref, 'all'),
           ),
           const SizedBox(height: 24),
@@ -173,7 +173,7 @@ class SettingsScreen extends ConsumerWidget {
         title: const Text('Clear data?'),
         content: Text(switch (scope) {
           'library' => 'This removes all books from your library.',
-          'check' => 'This removes all books from the check-against list.',
+          'check' => 'This removes all books from your wishlist.',
           _ => 'This removes everything from both lists.',
         }),
         actions: [

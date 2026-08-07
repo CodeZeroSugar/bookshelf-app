@@ -1,29 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/amazon.dart';
 import '../../core/providers.dart';
 import '../../data/models.dart';
 
-class CompareScreen extends ConsumerStatefulWidget {
-  const CompareScreen({super.key});
+class CompareScreen extends ConsumerWidget {
+  final int initialTab;
+
+  const CompareScreen({super.key, this.initialTab = 0});
 
   @override
-  ConsumerState<CompareScreen> createState() => _CompareScreenState();
-}
-
-class _CompareScreenState extends ConsumerState<CompareScreen> {
-  Future<void> _runCompare() async {
-    final repo = ref.read(booksRepositoryProvider);
-    await repo.compare();
-    ref.invalidate(matchesProvider);
-    ref.invalidate(missingProvider);
-    ref.invalidate(countsProvider);
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return DefaultTabController(
       length: 2,
+      initialIndex: initialTab,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Compare'),
@@ -36,11 +27,6 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
             _ResultList(showMatches: true),
             _ResultList(showMatches: false),
           ],
-        ),
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: _runCompare,
-          icon: const Icon(Icons.compare_arrows),
-          label: const Text('Run compare'),
         ),
       ),
     );
@@ -64,8 +50,8 @@ class _ResultList extends ConsumerWidget {
           return Center(
             child: Text(
               showMatches
-                  ? 'No matches yet.\nTap "Run compare".'
-                  : 'You own everything on your check list. Nice!',
+                  ? 'No matches — nothing on your wishlist is in your library.'
+                  : 'You own everything on your wishlist. Nice!',
               textAlign: TextAlign.center,
             ),
           );
@@ -82,6 +68,8 @@ class _ResultList extends ConsumerWidget {
                 subtitle: Text(m.check.book.author.isEmpty
                     ? 'in your library'
                     : '${m.check.book.author} · in your library'),
+                onTap: () =>
+                    _openActions(context, m.check.book, isbn: m.library.isbn),
               );
             },
           );
@@ -95,10 +83,41 @@ class _ResultList extends ConsumerWidget {
               leading: const Icon(Icons.remove_circle_outline),
               title: Text(c.book.title),
               subtitle: Text(c.book.author),
+              onTap: () => _openActions(context, c.book),
             );
           },
         );
       },
     );
+  }
+
+  Future<void> _openActions(BuildContext context, Book book,
+      {String? isbn}) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.menu_book),
+              title: Text(book.display),
+            ),
+            ListTile(
+              leading: const Icon(Icons.shopping_bag_outlined),
+              title: const Text('Search on Amazon'),
+              onTap: () => Navigator.pop(ctx, 'amazon'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (action == 'amazon') {
+      final ok = await openAmazonSearch(book, isbn: isbn);
+      if (!ok && context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Could not open Amazon')));
+      }
+    }
   }
 }
