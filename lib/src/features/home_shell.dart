@@ -6,6 +6,7 @@ import '../core/providers.dart';
 import '../data/models.dart';
 import '../widgets/add_book_sheet.dart';
 import '../widgets/add_result_dialog.dart';
+import '../widgets/close_match_confirm_dialog.dart';
 import 'dashboard/dashboard_screen.dart';
 import 'lists/book_list_screen.dart';
 import 'lists/list_kind.dart';
@@ -30,15 +31,29 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     if (added == null || !mounted) return;
 
     final repo = ref.read(booksRepositoryProvider);
-    final AddResult result = kind == ListKind.library
-        ? await repo.addToLibrary(Book(added.title, added.author),
-            isbn: added.isbn)
-        : await repo.addToCheck(Book(added.title, added.author));
+    final book = Book(added.title, added.author);
+    final isLibrary = kind == ListKind.library;
+
+    final close = isLibrary
+        ? await repo.closeMatchesInLibrary(book)
+        : await repo.closeMatchesInCheck(book);
+    if (close.isNotEmpty && mounted) {
+      final confirmed = await showCloseMatchConfirmDialog(
+        context,
+        matches: close,
+        isLibrary: isLibrary,
+      );
+      if (!confirmed || !mounted) return;
+    }
+
+    final AddResult result = isLibrary
+        ? await repo.addToLibrary(book, isbn: added.isbn)
+        : await repo.addToCheck(book);
 
     ref.invalidate(countsProvider);
-    ref.invalidate(kind == ListKind.library ? allLibraryProvider : allCheckProvider);
+    ref.invalidate(isLibrary ? allLibraryProvider : allCheckProvider);
     if (!mounted) return;
-    await showAddResultDialog(context, result, isLibrary: kind == ListKind.library);
+    await showAddResultDialog(context, result, isLibrary: isLibrary);
   }
 
   @override

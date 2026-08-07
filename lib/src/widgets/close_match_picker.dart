@@ -21,16 +21,13 @@ class CloseMatchPicker {
           children: [
             Text('Close matches — pick one to $verb:'),
             const SizedBox(height: 8),
-            Flexible(
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount: matches.length,
-                itemBuilder: (_, i) => ListTile(
-                  title: Text(matches[i].display),
-                  onTap: () => Navigator.pop(ctx, matches[i]),
-                ),
+            for (final m in matches)
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text(m.display),
+                onTap: () => Navigator.pop(ctx, m),
               ),
-            ),
           ],
         ),
         actions: [

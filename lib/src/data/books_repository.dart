@@ -20,7 +20,13 @@ class BooksRepository {
     final existing =
         await _getCheckRow(norm);
     if (existing != null) {
-      return const AddResult(skipped: 1);
+      return AddResult(
+        skipped: 1,
+        existing: ExistingEntry(
+          Book(existing.title, existing.author),
+          existing.addedAt,
+        ),
+      );
     }
     await db.into(db.checkAgainst).insert(
           CheckAgainstCompanion.insert(
@@ -175,6 +181,26 @@ class BooksRepository {
       return (Book(row.title, row.author), const <Book>[]);
     }
     return (null, await _closeMatches('check_against', norm));
+  }
+
+  // --- add previews -------------------------------------------------------
+
+  /// Close matches for a book about to be added to the library. Empty when
+  /// the book already exists exactly.
+  Future<List<Book>> closeMatchesInLibrary(Book book) async {
+    final norm = normalize(book.title);
+    if (norm.isEmpty) return const <Book>[];
+    if (await _getLibraryRow(norm) != null) return const <Book>[];
+    return _closeMatches('user_library', norm);
+  }
+
+  /// Close matches for a book about to be added to the wishlist. Empty when
+  /// the book already exists exactly.
+  Future<List<Book>> closeMatchesInCheck(Book book) async {
+    final norm = normalize(book.title);
+    if (norm.isEmpty) return const <Book>[];
+    if (await _getCheckRow(norm) != null) return const <Book>[];
+    return _closeMatches('check_against', norm);
   }
 
   // --- listings -----------------------------------------------------------

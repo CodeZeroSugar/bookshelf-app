@@ -18,8 +18,9 @@ Future<void> showAddResultDialog(
   if (res.existing != null) {
     final e = res.existing!;
     final author = e.book.author.isEmpty ? '' : ' (by ${e.book.author})';
+    final list = isLibrary ? 'your library' : 'your wishlist';
     lines.add(
-        '"$title" is already in your library$author, added ${e.addedAt.toLocal().year}-${_two(e.addedAt.toLocal().month)}-${_two(e.addedAt.toLocal().day)}.');
+        '"$title" is already in $list$author, added ${e.addedAt.toLocal().year}-${_two(e.addedAt.toLocal().month)}-${_two(e.addedAt.toLocal().day)}.');
   }
   if (res.hit != null) {
     lines.add(

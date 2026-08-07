@@ -157,4 +157,41 @@ void main() {
     expect(c.library, 0);
     expect(c.matches, 0);
   });
+
+  test('closeMatchesInLibrary finds no, exact, and subtitle variants', () async {
+    await repo.addToLibrary(const Book('Little Blue Truck', ''));
+
+    var close = await repo.closeMatchesInLibrary(const Book('Swimmy', ''));
+    expect(close, isEmpty);
+
+    close = await repo.closeMatchesInLibrary(const Book('little blue truck!', ''));
+    expect(close, isEmpty);
+
+    close = await repo.closeMatchesInLibrary(
+        const Book('Little Blue Truck a board book', ''));
+    expect(close.map((b) => b.title), contains('Little Blue Truck'));
+  });
+
+  test('closeMatchesInCheck finds no, exact, and subtitle variants', () async {
+    await repo.addToCheck(const Book('Little Blue Truck', ''));
+
+    var close = await repo.closeMatchesInCheck(const Book('Swimmy', ''));
+    expect(close, isEmpty);
+
+    close = await repo.closeMatchesInCheck(const Book('Little Blue Truck', ''));
+    expect(close, isEmpty);
+
+    close = await repo.closeMatchesInCheck(
+        const Book('Little Blue Truck a board book', ''));
+    expect(close.map((b) => b.title), contains('Little Blue Truck'));
+  });
+
+  test('duplicate wishlist add reports the existing entry', () async {
+    await repo.addToCheck(const Book('Swirl by Swirl', 'Joyce Sidman'));
+    final dup = await repo.addToCheck(const Book('swirl by swirl!', ''));
+    expect(dup.added, 0);
+    expect(dup.skipped, 1);
+    expect(dup.existing, isNotNull);
+    expect(dup.existing!.book.title, 'Swirl by Swirl');
+  });
 }

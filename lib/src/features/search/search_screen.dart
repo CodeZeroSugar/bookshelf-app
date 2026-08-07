@@ -8,6 +8,7 @@ import '../../core/providers.dart';
 import '../../data/models.dart';
 import '../../widgets/add_result_dialog.dart';
 import '../../widgets/book_tile.dart';
+import '../../widgets/close_match_confirm_dialog.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
@@ -192,7 +193,17 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     if (action == null || !mounted) return;
     final repo = ref.read(booksRepositoryProvider);
     if (action == 'own') {
-      final res = await repo.addToLibrary(Book(book.title, book.author));
+      final libraryBook = Book(book.title, book.author);
+      final close = await repo.closeMatchesInLibrary(libraryBook);
+      if (close.isNotEmpty && context.mounted) {
+        final confirmed = await showCloseMatchConfirmDialog(
+          context,
+          matches: close,
+          isLibrary: true,
+        );
+        if (!confirmed || !mounted) return;
+      }
+      final res = await repo.addToLibrary(libraryBook);
       if (!context.mounted) return;
       await showAddResultDialog(context, res, isLibrary: true);
     } else if (action == 'remove') {
