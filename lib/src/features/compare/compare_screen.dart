@@ -43,7 +43,6 @@ class _ResultList extends ConsumerWidget {
     final async =
         showMatches ? ref.watch(matchesProvider) : ref.watch(missingProvider);
     final counts = ref.watch(wishlistCountsProvider);
-    final total = ref.watch(countsProvider);
     final memberships = ref.watch(wishlistMembershipsProvider);
     return async.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -64,24 +63,25 @@ class _ResultList extends ConsumerWidget {
           return _flatList(context, data);
         }
         final membership = memberships.valueOrNull ?? const <int, List<int>>{};
-        final allCount = total.valueOrNull?.check ?? 0;
-        return ListView(
-          children: [
-            _groupTile(
-              title: 'All Wishlist Books',
-              count: allCount,
-              initiallyExpanded: true,
-              children: _groupChildren(context, data, null, membership),
-            ),
-            for (final w in named)
-              _groupTile(
-                title: w.name,
-                count: w.count,
-                initiallyExpanded: false,
-                children: _groupChildren(context, data, w.id, membership),
-              ),
-          ],
-        );
+        final allChildren = _groupChildren(context, data, null, membership);
+        final tiles = <Widget>[
+          _groupTile(
+            title: 'All Wishlist Books',
+            count: allChildren.length,
+            initiallyExpanded: true,
+            children: allChildren,
+          ),
+        ];
+        for (final w in named) {
+          final children = _groupChildren(context, data, w.id, membership);
+          tiles.add(_groupTile(
+            title: w.name,
+            count: children.length,
+            initiallyExpanded: false,
+            children: children,
+          ));
+        }
+        return ListView(children: tiles);
       },
     );
   }
