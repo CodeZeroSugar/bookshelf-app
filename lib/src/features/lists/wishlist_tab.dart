@@ -29,18 +29,7 @@ class _Overview extends ConsumerWidget {
   const _Overview({required this.lists});
 
   Future<void> _createWishlist(BuildContext context, WidgetRef ref) async {
-    final name = await showCreateWishlistDialog(context);
-    if (name == null || !context.mounted) return;
-    try {
-      await ref.read(booksRepositoryProvider).createWishlist(name);
-    } on ArgumentError catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.message ?? 'Could not create wishlist')));
-      }
-      return;
-    }
-    ref.invalidate(wishlistCountsProvider);
+    await createWishlistFlow(context, ref);
   }
 
   Future<void> _deleteWishlist(

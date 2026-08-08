@@ -46,17 +46,19 @@ class _WishlistBooksScreenState extends ConsumerState<WishlistBooksScreen> {
 
   Future<void> _addToNamedWishlist() async {
     final lists = await ref.read(wishlistCountsProvider.future);
-    if (lists.isEmpty || !mounted) return;
-    final chosen = await showWishlistPickerDialog(
+    if (!mounted) return;
+    var chosen = await showWishlistPickerDialog(
       context,
       wishlists: lists,
       title: 'Add selected to a wishlist',
     );
+    if (chosen == createNewWishlistId && mounted) {
+      chosen = await createWishlistFlow(context, ref);
+    }
     if (chosen == null || !mounted) return;
 
     final repo = ref.read(booksRepositoryProvider);
     final all = await ref.read(allCheckProvider.future);
-    final name = lists.firstWhere((l) => l.id == chosen).name;
     for (final e in all) {
       if (_selected.contains(e.id)) {
         await repo.addBookToWishlist(chosen, e.book.title);
@@ -64,10 +66,52 @@ class _WishlistBooksScreenState extends ConsumerState<WishlistBooksScreen> {
     }
     ref.invalidate(wishlistCountsProvider);
     ref.invalidate(wishlistMembershipsProvider);
+    final updated = await ref.read(wishlistCountsProvider.future);
+    final name = updated.firstWhere((l) => l.id == chosen,
+        orElse: () => updated.first).name;
     if (!mounted) return;
     setState(_selected.clear);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Added to "$name"')),
+    );
+  }
+
+  Future<void> _removeFromAll() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Remove ${_selected.length} ${_selected.length == 1 ? 'book' : 'books'} from All Wishlist Books?'),
+        content: const Text('They will be removed from every wishlist.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(ctx).colorScheme.error),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final repo = ref.read(booksRepositoryProvider);
+    final all = await ref.read(allCheckProvider.future);
+    for (final e in all) {
+      if (_selected.contains(e.id)) {
+        await repo.removeFromCheck(e.book.title);
+      }
+    }
+    ref.invalidate(allCheckProvider);
+    ref.invalidate(wishlistCountsProvider);
+    ref.invalidate(wishlistMembershipsProvider);
+    ref.invalidate(countsProvider);
+    ref.invalidate(matchesProvider);
+    ref.invalidate(missingProvider);
+    if (!mounted) return;
+    setState(_selected.clear);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Removed from All Wishlist Books')),
     );
   }
 
@@ -108,10 +152,11 @@ class _WishlistBooksScreenState extends ConsumerState<WishlistBooksScreen> {
         title: Text(selecting ? '${_selected.length} selected' : widget.scope.title),
         actions: [
           if (selecting) ...[
-            TextButton(
-              onPressed: _isAll ? _addToNamedWishlist : _removeFromWishlist,
-              child: Text(_isAll ? 'Add to wishlist' : 'Remove'),
-            ),
+            if (_isAll)
+              TextButton(
+                onPressed: _addToNamedWishlist,
+                child: const Text('Add to wishlist'),
+              ),
             IconButton(
               icon: const Icon(Icons.close),
               tooltip: 'Cancel selection',
@@ -120,6 +165,15 @@ class _WishlistBooksScreenState extends ConsumerState<WishlistBooksScreen> {
           ],
         ],
       ),
+      floatingActionButton: selecting
+          ? FloatingActionButton(
+              onPressed: _isAll ? _removeFromAll : _removeFromWishlist,
+              tooltip: 'Remove selected',
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+              child: const Icon(Icons.delete_outline),
+            )
+          : null,
       body: all.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error: $e')),

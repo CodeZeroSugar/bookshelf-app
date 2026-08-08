@@ -129,20 +129,25 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   Future<void> _wishlistLongPress(Book book) async {
     final lists = await ref.read(wishlistCountsProvider.future);
-    if (lists.isEmpty || !mounted) return;
-    final chosen = await showWishlistPickerDialog(
+    if (!mounted) return;
+    var chosen = await showWishlistPickerDialog(
       context,
       wishlists: lists,
       title: 'Add "${book.title}" to a wishlist',
     );
+    if (chosen == createNewWishlistId && mounted) {
+      chosen = await createWishlistFlow(context, ref);
+    }
     if (chosen == null || !mounted) return;
     await ref
         .read(booksRepositoryProvider)
         .addBookToWishlist(chosen, book.title);
     ref.invalidate(wishlistCountsProvider);
     ref.invalidate(wishlistMembershipsProvider);
+    final updated = await ref.read(wishlistCountsProvider.future);
     if (!mounted) return;
-    final name = lists.firstWhere((l) => l.id == chosen).name;
+    final name =
+        updated.firstWhere((l) => l.id == chosen, orElse: () => updated.first).name;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Added to "$name"')),
     );

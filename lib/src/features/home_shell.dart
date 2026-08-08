@@ -69,11 +69,14 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     if (!isLibrary && result.added == 1) {
       final lists = await ref.read(wishlistCountsProvider.future);
       if (mounted && lists.isNotEmpty) {
-        final chosen = await showWishlistPickerDialog(
+        var chosen = await showWishlistPickerDialog(
           context,
           wishlists: lists,
           title: 'Add to a named wishlist too?',
         );
+        if (chosen == createNewWishlistId && mounted) {
+          chosen = await createWishlistFlow(context, ref);
+        }
         if (chosen != null && mounted) {
           await repo.addBookToWishlist(chosen, book.title);
           ref.invalidate(wishlistCountsProvider);

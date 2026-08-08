@@ -1,6 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/providers.dart';
 import '../data/models.dart';
+
+/// Sentinel returned by [showWishlistPickerDialog] when the user picks the
+/// "New wishlist" row instead of an existing one.
+const createNewWishlistId = -1;
+
+/// Shows the create dialog and creates the wishlist, returning its id, or
+/// null if cancelled or the name was invalid.
+Future<int?> createWishlistFlow(BuildContext context, WidgetRef ref) async {
+  final name = await showCreateWishlistDialog(context);
+  if (name == null || !context.mounted) return null;
+  try {
+    final id = await ref.read(booksRepositoryProvider).createWishlist(name);
+    ref.invalidate(wishlistCountsProvider);
+    return id;
+  } on ArgumentError catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message ?? 'Could not create wishlist')));
+    }
+    return null;
+  }
+}
 
 /// Prompts for a new named wishlist. Returns the trimmed name, or null if
 /// cancelled.
@@ -11,7 +35,8 @@ Future<String?> showCreateWishlistDialog(BuildContext context) {
   );
 }
 
-/// Lists the named wishlists and returns the chosen id, or null if cancelled.
+/// Lists the named wishlists (plus a "New wishlist" row) and returns the
+/// chosen id, [createNewWishlistId] for "New wishlist", or null if cancelled.
 Future<int?> showWishlistPickerDialog(
   BuildContext context, {
   required List<WishlistCount> wishlists,
@@ -31,6 +56,13 @@ Future<int?> showWishlistPickerDialog(
               title: Text(w.name),
               onTap: () => Navigator.pop(ctx, w.id),
             ),
+          ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.add),
+            title: const Text('New wishlist'),
+            onTap: () => Navigator.pop(ctx, createNewWishlistId),
+          ),
         ],
       ),
       actions: [
