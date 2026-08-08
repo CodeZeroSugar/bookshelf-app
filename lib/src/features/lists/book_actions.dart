@@ -4,7 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/amazon.dart';
 import '../../core/providers.dart';
 import '../../data/models.dart';
+import '../../widgets/add_book_sheet.dart';
+import '../../widgets/add_result_dialog.dart';
+import '../../widgets/close_match_confirm_dialog.dart';
 import '../../widgets/close_match_picker.dart';
+import '../../widgets/wishlist_dialogs.dart';
 
 /// Bottom-sheet actions for a book row: Search on Amazon, Edit, Remove.
 Future<void> showBookActions(
@@ -166,6 +170,85 @@ void _invalidate(WidgetRef ref) {
   ref.invalidate(allWishlistsProvider);
   ref.invalidate(wishlistCountsProvider);
   ref.invalidate(wishlistMembershipsProvider);
+}
+
+/// Runs the full add-a-book flow (sheet, duplicate/close-match/library gates,
+/// insert, result dialog). For the wishlist, [targetWishlistId] when set adds
+/// the book directly to that named wishlist (with a close-match gate scoped to
+/// it) instead of offering the "add to a named wishlist too?" picker.
+Future<void> addBookFlow(
+  BuildContext context,
+  WidgetRef ref, {
+  required bool isLibrary,
+  int? targetWishlistId,
+}) async {
+  final label = isLibrary ? 'Add to library' : 'Add to wishlist';
+  final added = await AddBookSheet.show(context, label);
+  if (added == null || !context.mounted) return;
+
+  final repo = ref.read(booksRepositoryProvider);
+  final book = Book(added.title, added.author);
+
+  if (!isLibrary) {
+    final (inLibrary, _) = await repo.lookupInLibrary(book.title);
+    if (inLibrary != null && context.mounted) {
+      final proceed = await showLibraryHitConfirmDialog(context, book: inLibrary);
+      if (!proceed || !context.mounted) return;
+    }
+  }
+
+  final close = isLibrary
+      ? await repo.closeMatchesInLibrary(book)
+      : await repo.closeMatchesInCheck(book);
+  if (close.isNotEmpty && context.mounted) {
+    final confirmed = await showCloseMatchConfirmDialog(
+        context, matches: close, isLibrary: isLibrary);
+    if (!confirmed || !context.mounted) return;
+  }
+
+  if (!isLibrary && targetWishlistId != null) {
+    final namedClose =
+        await repo.closeMatchesInWishlist(targetWishlistId, book);
+    if (namedClose.isNotEmpty && context.mounted) {
+      final confirmed = await showCloseMatchConfirmDialog(
+          context, matches: namedClose, isLibrary: false);
+      if (!confirmed || !context.mounted) return;
+    }
+  }
+
+  final result = isLibrary
+      ? await repo.addToLibrary(book, isbn: added.isbn)
+      : await repo.addToCheck(book);
+
+  ref.invalidate(countsProvider);
+  ref.invalidate(isLibrary ? allLibraryProvider : allCheckProvider);
+
+  if (!isLibrary && targetWishlistId != null) {
+    await repo.addBookToWishlist(targetWishlistId, book.title);
+    ref.invalidate(wishlistCountsProvider);
+    ref.invalidate(wishlistMembershipsProvider);
+    if (result.added != 1) return;
+  } else if (!isLibrary && result.added == 1) {
+    final lists = await ref.read(wishlistCountsProvider.future);
+    if (context.mounted && lists.isNotEmpty) {
+      var chosen = await showWishlistPickerDialog(
+        context,
+        wishlists: lists,
+        title: 'Add to a named wishlist too?',
+      );
+      if (chosen == createNewWishlistId && context.mounted) {
+        chosen = await createWishlistFlow(context, ref);
+      }
+      if (chosen != null && context.mounted) {
+        await repo.addBookToWishlist(chosen, book.title);
+        ref.invalidate(wishlistCountsProvider);
+        ref.invalidate(wishlistMembershipsProvider);
+      }
+    }
+  }
+
+  if (!context.mounted) return;
+  await showAddResultDialog(context, result, isLibrary: isLibrary);
 }
 
 /// Dialog for editing a book's title and/or author. The title is required.

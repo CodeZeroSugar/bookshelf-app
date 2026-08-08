@@ -203,6 +203,23 @@ class BooksRepository {
     return _closeMatches('check_against', norm);
   }
 
+  /// Close matches for a book about to be added to a named wishlist, scoped to
+  /// the books already in that wishlist. Empty when the book already exists
+  /// there exactly.
+  Future<List<Book>> closeMatchesInWishlist(int wishlistId, Book book) async {
+    final norm = normalize(book.title);
+    if (norm.isEmpty) return const <Book>[];
+    final rows = (await booksInWishlist(wishlistId)).map((e) => e.book).toList();
+    if (rows.any((b) => normalize(b.title) == norm)) return const <Book>[];
+    final titles = rows.map((b) => normalize(b.title)).toList();
+    final matches = closeMatches(norm, titles);
+    return [
+      for (final t in matches)
+        for (final b in rows)
+          if (normalize(b.title) == t) b,
+    ];
+  }
+
   // --- listings -----------------------------------------------------------
 
   Future<List<CheckEntry>> allCheckAgainst() async {

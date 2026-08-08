@@ -173,7 +173,17 @@ class _WishlistBooksScreenState extends ConsumerState<WishlistBooksScreen> {
               foregroundColor: Theme.of(context).colorScheme.onError,
               child: const Icon(Icons.delete_outline),
             )
-          : null,
+          : FloatingActionButton.extended(
+              onPressed: () => addBookFlow(
+                context,
+                ref,
+                isLibrary: false,
+                targetWishlistId: widget.scope.wishlistId,
+              ),
+              icon: const Icon(Icons.add),
+              label: Text(
+                  _isAll ? 'Add to wishlist' : 'Add to this wishlist'),
+            ),
       body: all.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error: $e')),

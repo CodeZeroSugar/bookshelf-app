@@ -282,4 +282,36 @@ void main() {
     expect(await repo.booksInWishlist(list), isEmpty);
     expect(await repo.wishlistMemberships(), isEmpty);
   });
+
+  test('closeMatchesInWishlist finds no, exact, and subtitle variants', () async {
+    await repo.addToCheck(const Book('Little Blue Truck', ''));
+    await repo.addToCheck(const Book('Swimmy', 'Leo Lionni'));
+    final list = await repo.createWishlist('Kids');
+    await repo.addBookToWishlist(list, 'Little Blue Truck');
+
+    var close = await repo.closeMatchesInWishlist(
+        list, const Book('Swimmy', ''));
+    expect(close, isEmpty);
+
+    close = await repo.closeMatchesInWishlist(
+        list, const Book('little blue truck!', ''));
+    expect(close, isEmpty);
+
+    close = await repo.closeMatchesInWishlist(
+        list, const Book('Little Blue Truck a board book', ''));
+    expect(close.map((b) => b.title), contains('Little Blue Truck'));
+  });
+
+  test('closeMatchesInWishlist ignores books only in the all list', () async {
+    await repo.addToCheck(const Book('Little Blue Truck', ''));
+    await repo.addToCheck(const Book('Swimmy', 'Leo Lionni'));
+    final list = await repo.createWishlist('Kids');
+    await repo.addBookToWishlist(list, 'Swimmy');
+
+    // Little Blue Truck is in the all list but not this wishlist; even though
+    // the query is a close match to it, it must not surface.
+    final close = await repo.closeMatchesInWishlist(
+        list, const Book('Little Blue Truck a board book', ''));
+    expect(close, isEmpty);
+  });
 }
