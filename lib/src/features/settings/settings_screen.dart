@@ -4,12 +4,18 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/export.dart';
 import '../../core/import.dart';
 import '../../core/providers.dart';
 import '../../data/models.dart';
+
+const _importHelpText = 'A JSON file of books. "title" is required and '
+    'non-empty; "author" is optional. Unknown fields are rejected, so a '
+    'single bad entry fails the whole import.';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -46,7 +52,18 @@ class SettingsScreen extends ConsumerWidget {
           const Divider(),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-            child: Text('Import', style: theme.textTheme.titleSmall),
+            child: Row(
+              children: [
+                Text('Import', style: theme.textTheme.titleSmall),
+                const SizedBox(width: 4),
+                IconButton(
+                  icon: const Icon(Icons.info_outline, size: 18),
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Import format',
+                  onPressed: () => _showImportHelp(context),
+                ),
+              ],
+            ),
           ),
           ListTile(
             leading: const Icon(Icons.file_open),
@@ -80,6 +97,28 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('Clear everything'),
             subtitle: const Text('Deletes library and wishlist'),
             onTap: () => _clear(context, ref, 'all'),
+          ),
+          const Divider(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            child: Text('About', style: theme.textTheme.titleSmall),
+          ),
+          ListTile(
+            leading: const Icon(Icons.star_outline),
+            title: const Text('Rate Bookshelf'),
+            subtitle: const _VersionText(),
+            onTap: () {},
+          ),
+          ListTile(
+            leading: const Icon(Icons.auto_stories_outlined),
+            title: const Text('More about Bookshelf'),
+            onTap: () {},
+          ),
+          ListTile(
+            leading: const Icon(Icons.help_outline),
+            title: const Text('Help and Feedback'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/help'),
           ),
           const SizedBox(height: 24),
           Center(
@@ -273,6 +312,38 @@ class SettingsScreen extends ConsumerWidget {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
   }
+
+  Future<void> _showImportHelp(BuildContext context) {
+    return showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Import format'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(_importHelpText),
+              const SizedBox(height: 12),
+              Text(
+                encodeJson(const [
+                  Book('The Old Truck', 'Jerome and Jarrett Pumphrey'),
+                  Book('Swirl by Swirl', ''),
+                ]),
+                style: Theme.of(ctx).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Combined export-options dialog: an optional wishlist selector (the All
@@ -371,6 +442,26 @@ class _ExportOptionsDialogState extends State<_ExportOptionsDialog> {
         color: selected ? theme.colorScheme.primary : null,
       ),
       onTap: () => setState(() => _selected = value),
+    );
+  }
+}
+
+/// The installed app version, rendered as "Current version: x".
+class _VersionText extends StatelessWidget {
+  const _VersionText();
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<PackageInfo>(
+      future: PackageInfo.fromPlatform(),
+      builder: (context, snapshot) {
+        final info = snapshot.data;
+        if (info == null) return const SizedBox.shrink();
+        final v = info.buildNumber.isEmpty
+            ? info.version
+            : '${info.version} (${info.buildNumber})';
+        return Text('Current version: $v');
+      },
     );
   }
 }
