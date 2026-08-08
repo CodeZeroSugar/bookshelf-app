@@ -11,8 +11,6 @@ import '../../core/import.dart';
 import '../../core/providers.dart';
 import '../../data/models.dart';
 
-enum _ExportList { library, check, missing }
-
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -27,8 +25,24 @@ class SettingsScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
             child: Text('Export', style: theme.textTheme.titleSmall),
           ),
-          for (final list in _ExportList.values)
-            _exportRow(context, ref, list),
+          ListTile(
+            leading: const Icon(Icons.ios_share),
+            title: const Text('Export Library'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _exportLibrary(context, ref),
+          ),
+          ListTile(
+            leading: const Icon(Icons.ios_share),
+            title: const Text('Export Wishlist'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _exportWishlist(context, ref),
+          ),
+          ListTile(
+            leading: const Icon(Icons.ios_share),
+            title: const Text('Export Missing'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _exportMissing(context, ref),
+          ),
           const Divider(),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
@@ -77,48 +91,104 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _exportRow(BuildContext context, WidgetRef ref, _ExportList list) {
-    final label = switch (list) {
-      _ExportList.library => 'Library',
-      _ExportList.check => 'Check list',
-      _ExportList.missing => 'Missing',
-    };
-    return ListTile(
-      leading: const Icon(Icons.ios_share),
-      title: Text('Export $label'),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextButton(onPressed: () => _export(context, ref, list, 'json'), child: const Text('JSON')),
-          TextButton(onPressed: () => _export(context, ref, list, 'csv'), child: const Text('CSV')),
-        ],
+  Future<void> _exportLibrary(BuildContext context, WidgetRef ref) async {
+    final result = await _showExportOptions(context, 'Export Library');
+    if (result == null || !context.mounted) return;
+    final books = (await ref.read(booksRepositoryProvider).allLibrary())
+        .map((e) => e.book)
+        .toList();
+    if (!context.mounted) return;
+    await _shareExport(context, books, baseName: 'library', format: result.$1);
+  }
+
+  Future<void> _exportMissing(BuildContext context, WidgetRef ref) async {
+    final result = await _showExportOptions(context, 'Export Missing');
+    if (result == null || !context.mounted) return;
+    final books = (await ref.read(booksRepositoryProvider).missing())
+        .map((e) => e.book)
+        .toList();
+    if (!context.mounted) return;
+    await _shareExport(context, books, baseName: 'missing', format: result.$1);
+  }
+
+  Future<void> _exportWishlist(BuildContext context, WidgetRef ref) async {
+    final repo = ref.read(booksRepositoryProvider);
+    final counts = await ref.read(wishlistCountsProvider.future);
+    final allCount = (await ref.read(countsProvider.future)).check;
+    if (!context.mounted) return;
+    final result = await _showExportOptions(
+      context,
+      'Export Wishlist',
+      wishlistCounts: counts,
+      allCount: allCount,
+    );
+    if (result == null || !context.mounted) return;
+
+    final wishlistId = result.$2;
+    final List<Book> books;
+    var baseName = 'wishlist';
+    if (wishlistId != null) {
+      final name = counts.firstWhere((c) => c.id == wishlistId).name;
+      books = (await repo.booksInWishlist(wishlistId))
+          .map((e) => e.book)
+          .toList();
+      baseName = 'wishlist_${_slugify(name)}';
+    } else {
+      books =
+          (await repo.allCheckAgainst()).map((e) => e.book).toList();
+    }
+    if (!context.mounted) return;
+    await _shareExport(context, books, baseName: baseName, format: result.$1);
+  }
+
+  /// Combined export-options window: an optional wishlist selector plus
+  /// JSON/CSV/Cancel. Returns (format, wishlistId) where wishlistId is null
+  /// for the All list, or null if cancelled. No selector is shown when there
+  /// are no named wishlists (the All list is the only option).
+  Future<(String, int?)?> _showExportOptions(
+    BuildContext context,
+    String title, {
+    List<WishlistCount> wishlistCounts = const [],
+    int allCount = 0,
+  }) {
+    return showDialog<(String, int?)>(
+      context: context,
+      builder: (ctx) => _ExportOptionsDialog(
+        title: title,
+        wishlistCounts: wishlistCounts,
+        allCount: allCount,
       ),
     );
   }
 
-  Future<void> _export(
-      BuildContext context, WidgetRef ref, _ExportList list, String format) async {
-    final repo = ref.read(booksRepositoryProvider);
-    final List<Book> books = switch (list) {
-      _ExportList.library => (await repo.allLibrary()).map((e) => e.book).toList(),
-      _ExportList.check => (await repo.allCheckAgainst()).map((e) => e.book).toList(),
-      _ExportList.missing => (await repo.missing()).map((e) => e.book).toList(),
+  Future<void> _shareExport(BuildContext context, List<Book> books,
+      {required String baseName, required String format}) async {
+    final content = switch (format) {
+      'json' => encodeJson(books),
+      'csv' => encodeCsv(books),
+      _ => encodeText(books),
     };
-    final name = switch (list) {
-      _ExportList.library => 'library',
-      _ExportList.check => 'check_list',
-      _ExportList.missing => 'missing',
-    };
-    final content = format == 'json' ? encodeJson(books) : encodeCsv(books);
-    final mime = format == 'json' ? 'application/json' : 'text/csv';
+    final mime = format == 'json'
+        ? 'application/json'
+        : format == 'csv'
+            ? 'text/csv'
+            : 'text/plain';
     final file = XFile.fromData(
       utf8.encode(content),
       mimeType: mime,
-      name: '$name.$format',
+      name: '$baseName.$format',
     );
     await SharePlus.instance.share(
-      ShareParams(files: [file], subject: 'Bookshelf $name export'),
+      ShareParams(files: [file], subject: 'Bookshelf $baseName export'),
     );
+  }
+
+  String _slugify(String name) {
+    final slug = name
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
+    return slug.isEmpty ? 'wishlist' : slug;
   }
 
   Future<void> _import(
@@ -202,5 +272,105 @@ class SettingsScreen extends ConsumerWidget {
   void _toast(BuildContext context, String message) {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+/// Combined export-options dialog: an optional wishlist selector (the All
+/// list plus any named wishlists) with JSON/CSV/Cancel buttons. Pops with
+/// (format, wishlistId) where wishlistId is null for the All list.
+class _ExportOptionsDialog extends StatefulWidget {
+  final String title;
+  final List<WishlistCount> wishlistCounts;
+  final int allCount;
+
+  const _ExportOptionsDialog({
+    required this.title,
+    required this.wishlistCounts,
+    required this.allCount,
+  });
+
+  @override
+  State<_ExportOptionsDialog> createState() => _ExportOptionsDialogState();
+}
+
+class _ExportOptionsDialogState extends State<_ExportOptionsDialog> {
+  static const _all = -1;
+  int _selected = _all;
+  bool get _showSelector => widget.wishlistCounts.isNotEmpty;
+
+  void _export(String format) {
+    Navigator.pop(
+      context,
+      (format, _selected == _all ? null : _selected),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AlertDialog(
+      title: Text(widget.title),
+      contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (_showSelector) ...[
+              Text('Which wishlist?', style: theme.textTheme.titleSmall),
+              const SizedBox(height: 4),
+              _row(
+                title: 'All Wishlist Books',
+                subtitle: '${widget.allCount} books',
+                value: _all,
+              ),
+              for (final w in widget.wishlistCounts)
+                _row(
+                  title: w.name,
+                  subtitle: '${w.count} ${w.count == 1 ? 'book' : 'books'}',
+                  value: w.id,
+                ),
+              const SizedBox(height: 12),
+            ],
+            Text('Choose an export format', style: theme.textTheme.titleSmall),
+            const SizedBox(height: 4),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextButton(onPressed: () => _export('json'), child: const Text('JSON')),
+                TextButton(onPressed: () => _export('csv'), child: const Text('CSV')),
+                FilledButton(onPressed: () => _export('txt'), child: const Text('Text')),
+              ],
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+      ],
+    );
+  }
+
+  Widget _row({
+    required String title,
+    required String subtitle,
+    required int value,
+  }) {
+    final theme = Theme.of(context);
+    final selected = _selected == value;
+    return ListTile(
+      dense: true,
+      title: Text(title),
+      subtitle: Text(subtitle),
+      trailing: Icon(
+        selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+        color: selected ? theme.colorScheme.primary : null,
+      ),
+      onTap: () => setState(() => _selected = value),
+    );
   }
 }

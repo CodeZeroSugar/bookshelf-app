@@ -29,6 +29,19 @@ void main() {
     });
   });
 
+  group('encodeText', () {
+    test('renders title by author per line', () {
+      final s = encodeText(books);
+      expect(s, 'Hush! by Minfong Ho\n'
+          'A Tree is Nice\n'
+          'Weird, "Title" by Author, "Quoted"');
+    });
+
+    test('omits "by" when there is no author', () {
+      expect(encodeText(const [Book('A Tree is Nice', '')]), 'A Tree is Nice');
+    });
+  });
+
   group('parseBooksJson', () {
     test('accepts a single object', () {
       final r = parseBooksJson('{"title": "X", "author": "Y"}');

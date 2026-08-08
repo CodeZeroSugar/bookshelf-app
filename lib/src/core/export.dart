@@ -23,6 +23,15 @@ String encodeCsv(List<Book> books) {
   return buf.toString();
 }
 
+/// Renders books as plain text, one `<title> by <author>` per line (title
+/// only when there is no author).
+String encodeText(List<Book> books) {
+  return [
+    for (final b in books)
+      b.author.isEmpty ? b.title : '${b.title} by ${b.author}',
+  ].join('\n');
+}
+
 String _csv(String value) {
   if (value.contains(',') || value.contains('"') || value.contains('\n')) {
     return '"${value.replaceAll('"', '""')}"';
