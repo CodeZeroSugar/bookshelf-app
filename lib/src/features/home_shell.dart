@@ -31,7 +31,18 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         leading: _index == 0
             ? null
             : BackButton(onPressed: () => setState(() => _index = 0)),
-        title: Text(_titles[_index]),
+        title: Text(
+          _titles[_index],
+          style: _index == 0
+              ? Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontFamily: 'PlayfairDisplay',
+                  fontStyle: FontStyle.italic,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 26,
+                  letterSpacing: 0.5,
+                )
+              : null,
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.search),
