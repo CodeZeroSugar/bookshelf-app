@@ -194,4 +194,92 @@ void main() {
     expect(dup.existing, isNotNull);
     expect(dup.existing!.book.title, 'Swirl by Swirl');
   });
+
+  test('wishlist create, list, and counts', () async {
+    await repo.addToCheck(const Book('Alpha', ''));
+    await repo.addToCheck(const Book('Beta', ''));
+
+    final zulu = await repo.createWishlist('Zulu');
+    final alpha = await repo.createWishlist('Alpha List');
+
+    await repo.addBookToWishlist(zulu, 'Alpha');
+    await repo.addBookToWishlist(zulu, 'Beta');
+    await repo.addBookToWishlist(alpha, 'Alpha');
+
+    final lists = await repo.allWishlists();
+    expect(lists.map((w) => w.name), ['Alpha List', 'Zulu']);
+
+    final counts = await repo.wishlistCounts();
+    expect(counts, hasLength(2));
+    expect(counts.first.name, 'Alpha List');
+    expect(counts.first.count, 1);
+    expect(counts.last.name, 'Zulu');
+    expect(counts.last.count, 2);
+
+    final zuluBooks = await repo.booksInWishlist(zulu);
+    expect(zuluBooks.map((e) => e.book.title), containsAll(['Alpha', 'Beta']));
+  });
+
+  test('wishlist rejects blank and duplicate names', () async {
+    await expectLater(repo.createWishlist('   '), throwsArgumentError);
+    await repo.createWishlist('Favorites');
+    await expectLater(repo.createWishlist('favorites'), throwsArgumentError);
+  });
+
+  test('adding to a wishlist is idempotent and only for existing books', () async {
+    final id = await repo.createWishlist('Read Soon');
+    await repo.addBookToWishlist(id, 'Missing Book');
+    expect(await repo.booksInWishlist(id), isEmpty);
+
+    await repo.addToCheck(const Book('A', ''));
+    await repo.addBookToWishlist(id, 'A');
+    await repo.addBookToWishlist(id, 'a!');
+    expect((await repo.booksInWishlist(id)).length, 1);
+  });
+
+  test('wishlist memberships and removal', () async {
+    await repo.addToCheck(const Book('A', ''));
+    await repo.addToCheck(const Book('B', ''));
+    final one = await repo.createWishlist('One');
+    final two = await repo.createWishlist('Two');
+
+    await repo.addBookToWishlist(one, 'A');
+    await repo.addBookToWishlist(two, 'A');
+    await repo.addBookToWishlist(two, 'B');
+
+    final memberships = await repo.wishlistMemberships();
+    final aRow = (await repo.allCheckAgainst()).firstWhere((e) => e.book.title == 'A');
+    final bRow = (await repo.allCheckAgainst()).firstWhere((e) => e.book.title == 'B');
+    expect(memberships[aRow.id], unorderedEquals([one, two]));
+    expect(memberships[bRow.id], unorderedEquals([two]));
+
+    await repo.removeBooksFromWishlist(two, [aRow.id]);
+    expect((await repo.wishlistMemberships())[aRow.id], [one]);
+  });
+
+  test('deleting a wishlist keeps the books and their membership in others', () async {
+    await repo.addToCheck(const Book('A', ''));
+    final keep = await repo.createWishlist('Keep');
+    final drop = await repo.createWishlist('Drop');
+    await repo.addBookToWishlist(keep, 'A');
+    await repo.addBookToWishlist(drop, 'A');
+
+    await repo.deleteWishlist(drop);
+
+    expect(await repo.allWishlists(), hasLength(1));
+    expect((await repo.booksInWishlist(keep)).length, 1);
+    expect((await repo.allCheckAgainst()).length, 1);
+  });
+
+  test('removing a wishlist book cascades it out of named lists', () async {
+    await repo.addToCheck(const Book('A', ''));
+    final list = await repo.createWishlist('List');
+    await repo.addBookToWishlist(list, 'A');
+
+    await repo.removeFromCheck('A');
+
+    expect(await repo.allCheckAgainst(), isEmpty);
+    expect(await repo.booksInWishlist(list), isEmpty);
+    expect(await repo.wishlistMemberships(), isEmpty);
+  });
 }

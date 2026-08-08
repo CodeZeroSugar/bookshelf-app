@@ -1073,12 +1073,578 @@ class MatchesCompanion extends UpdateCompanion<Matche> {
   }
 }
 
+class $WishlistsTable extends Wishlists
+    with TableInfo<$WishlistsTable, WishlistsData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $WishlistsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'wishlists';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<WishlistsData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  WishlistsData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return WishlistsData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $WishlistsTable createAlias(String alias) {
+    return $WishlistsTable(attachedDatabase, alias);
+  }
+}
+
+class WishlistsData extends DataClass implements Insertable<WishlistsData> {
+  final int id;
+  final String name;
+  final DateTime createdAt;
+  const WishlistsData({
+    required this.id,
+    required this.name,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  WishlistsCompanion toCompanion(bool nullToAbsent) {
+    return WishlistsCompanion(
+      id: Value(id),
+      name: Value(name),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory WishlistsData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return WishlistsData(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  WishlistsData copyWith({int? id, String? name, DateTime? createdAt}) =>
+      WishlistsData(
+        id: id ?? this.id,
+        name: name ?? this.name,
+        createdAt: createdAt ?? this.createdAt,
+      );
+  WishlistsData copyWithCompanion(WishlistsCompanion data) {
+    return WishlistsData(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WishlistsData(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is WishlistsData &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.createdAt == this.createdAt);
+}
+
+class WishlistsCompanion extends UpdateCompanion<WishlistsData> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<DateTime> createdAt;
+  const WishlistsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  WishlistsCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    this.createdAt = const Value.absent(),
+  }) : name = Value(name);
+  static Insertable<WishlistsData> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  WishlistsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<DateTime>? createdAt,
+  }) {
+    return WishlistsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WishlistsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $WishlistBooksTable extends WishlistBooks
+    with TableInfo<$WishlistBooksTable, WishlistBooksData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $WishlistBooksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _wishlistIdMeta = const VerificationMeta(
+    'wishlistId',
+  );
+  @override
+  late final GeneratedColumn<int> wishlistId = GeneratedColumn<int>(
+    'wishlist_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES wishlists (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _checkBookIdMeta = const VerificationMeta(
+    'checkBookId',
+  );
+  @override
+  late final GeneratedColumn<int> checkBookId = GeneratedColumn<int>(
+    'check_book_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES check_against (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _addedAtMeta = const VerificationMeta(
+    'addedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> addedAt = GeneratedColumn<DateTime>(
+    'added_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, wishlistId, checkBookId, addedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'wishlist_books';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<WishlistBooksData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('wishlist_id')) {
+      context.handle(
+        _wishlistIdMeta,
+        wishlistId.isAcceptableOrUnknown(data['wishlist_id']!, _wishlistIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_wishlistIdMeta);
+    }
+    if (data.containsKey('check_book_id')) {
+      context.handle(
+        _checkBookIdMeta,
+        checkBookId.isAcceptableOrUnknown(
+          data['check_book_id']!,
+          _checkBookIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_checkBookIdMeta);
+    }
+    if (data.containsKey('added_at')) {
+      context.handle(
+        _addedAtMeta,
+        addedAt.isAcceptableOrUnknown(data['added_at']!, _addedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {wishlistId, checkBookId},
+  ];
+  @override
+  WishlistBooksData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return WishlistBooksData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      wishlistId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}wishlist_id'],
+      )!,
+      checkBookId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}check_book_id'],
+      )!,
+      addedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}added_at'],
+      )!,
+    );
+  }
+
+  @override
+  $WishlistBooksTable createAlias(String alias) {
+    return $WishlistBooksTable(attachedDatabase, alias);
+  }
+}
+
+class WishlistBooksData extends DataClass
+    implements Insertable<WishlistBooksData> {
+  final int id;
+  final int wishlistId;
+  final int checkBookId;
+  final DateTime addedAt;
+  const WishlistBooksData({
+    required this.id,
+    required this.wishlistId,
+    required this.checkBookId,
+    required this.addedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['wishlist_id'] = Variable<int>(wishlistId);
+    map['check_book_id'] = Variable<int>(checkBookId);
+    map['added_at'] = Variable<DateTime>(addedAt);
+    return map;
+  }
+
+  WishlistBooksCompanion toCompanion(bool nullToAbsent) {
+    return WishlistBooksCompanion(
+      id: Value(id),
+      wishlistId: Value(wishlistId),
+      checkBookId: Value(checkBookId),
+      addedAt: Value(addedAt),
+    );
+  }
+
+  factory WishlistBooksData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return WishlistBooksData(
+      id: serializer.fromJson<int>(json['id']),
+      wishlistId: serializer.fromJson<int>(json['wishlistId']),
+      checkBookId: serializer.fromJson<int>(json['checkBookId']),
+      addedAt: serializer.fromJson<DateTime>(json['addedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'wishlistId': serializer.toJson<int>(wishlistId),
+      'checkBookId': serializer.toJson<int>(checkBookId),
+      'addedAt': serializer.toJson<DateTime>(addedAt),
+    };
+  }
+
+  WishlistBooksData copyWith({
+    int? id,
+    int? wishlistId,
+    int? checkBookId,
+    DateTime? addedAt,
+  }) => WishlistBooksData(
+    id: id ?? this.id,
+    wishlistId: wishlistId ?? this.wishlistId,
+    checkBookId: checkBookId ?? this.checkBookId,
+    addedAt: addedAt ?? this.addedAt,
+  );
+  WishlistBooksData copyWithCompanion(WishlistBooksCompanion data) {
+    return WishlistBooksData(
+      id: data.id.present ? data.id.value : this.id,
+      wishlistId: data.wishlistId.present
+          ? data.wishlistId.value
+          : this.wishlistId,
+      checkBookId: data.checkBookId.present
+          ? data.checkBookId.value
+          : this.checkBookId,
+      addedAt: data.addedAt.present ? data.addedAt.value : this.addedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WishlistBooksData(')
+          ..write('id: $id, ')
+          ..write('wishlistId: $wishlistId, ')
+          ..write('checkBookId: $checkBookId, ')
+          ..write('addedAt: $addedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, wishlistId, checkBookId, addedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is WishlistBooksData &&
+          other.id == this.id &&
+          other.wishlistId == this.wishlistId &&
+          other.checkBookId == this.checkBookId &&
+          other.addedAt == this.addedAt);
+}
+
+class WishlistBooksCompanion extends UpdateCompanion<WishlistBooksData> {
+  final Value<int> id;
+  final Value<int> wishlistId;
+  final Value<int> checkBookId;
+  final Value<DateTime> addedAt;
+  const WishlistBooksCompanion({
+    this.id = const Value.absent(),
+    this.wishlistId = const Value.absent(),
+    this.checkBookId = const Value.absent(),
+    this.addedAt = const Value.absent(),
+  });
+  WishlistBooksCompanion.insert({
+    this.id = const Value.absent(),
+    required int wishlistId,
+    required int checkBookId,
+    this.addedAt = const Value.absent(),
+  }) : wishlistId = Value(wishlistId),
+       checkBookId = Value(checkBookId);
+  static Insertable<WishlistBooksData> custom({
+    Expression<int>? id,
+    Expression<int>? wishlistId,
+    Expression<int>? checkBookId,
+    Expression<DateTime>? addedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (wishlistId != null) 'wishlist_id': wishlistId,
+      if (checkBookId != null) 'check_book_id': checkBookId,
+      if (addedAt != null) 'added_at': addedAt,
+    });
+  }
+
+  WishlistBooksCompanion copyWith({
+    Value<int>? id,
+    Value<int>? wishlistId,
+    Value<int>? checkBookId,
+    Value<DateTime>? addedAt,
+  }) {
+    return WishlistBooksCompanion(
+      id: id ?? this.id,
+      wishlistId: wishlistId ?? this.wishlistId,
+      checkBookId: checkBookId ?? this.checkBookId,
+      addedAt: addedAt ?? this.addedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (wishlistId.present) {
+      map['wishlist_id'] = Variable<int>(wishlistId.value);
+    }
+    if (checkBookId.present) {
+      map['check_book_id'] = Variable<int>(checkBookId.value);
+    }
+    if (addedAt.present) {
+      map['added_at'] = Variable<DateTime>(addedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WishlistBooksCompanion(')
+          ..write('id: $id, ')
+          ..write('wishlistId: $wishlistId, ')
+          ..write('checkBookId: $checkBookId, ')
+          ..write('addedAt: $addedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $CheckAgainstTable checkAgainst = $CheckAgainstTable(this);
   late final $UserLibraryTable userLibrary = $UserLibraryTable(this);
   late final $MatchesTable matches = $MatchesTable(this);
+  late final $WishlistsTable wishlists = $WishlistsTable(this);
+  late final $WishlistBooksTable wishlistBooks = $WishlistBooksTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1087,6 +1653,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     checkAgainst,
     userLibrary,
     matches,
+    wishlists,
+    wishlistBooks,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -1103,6 +1671,20 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('matches', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'wishlists',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('wishlist_books', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'check_against',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('wishlist_books', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -1143,6 +1725,24 @@ final class $$CheckAgainstTableReferences
     ).filter((f) => f.checkBookId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_matchesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$WishlistBooksTable, List<WishlistBooksData>>
+  _wishlistBooksRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.wishlistBooks,
+    aliasName: 'check_against__id__wishlist_books__check_book_id',
+  );
+
+  $$WishlistBooksTableProcessedTableManager get wishlistBooksRefs {
+    final manager = $$WishlistBooksTableTableManager(
+      $_db,
+      $_db.wishlistBooks,
+    ).filter((f) => f.checkBookId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_wishlistBooksRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -1199,6 +1799,31 @@ class $$CheckAgainstTableFilterComposer
           }) => $$MatchesTableFilterComposer(
             $db: $db,
             $table: $db.matches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> wishlistBooksRefs(
+    Expression<bool> Function($$WishlistBooksTableFilterComposer f) f,
+  ) {
+    final $$WishlistBooksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.wishlistBooks,
+      getReferencedColumn: (t) => t.checkBookId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WishlistBooksTableFilterComposer(
+            $db: $db,
+            $table: $db.wishlistBooks,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -1294,6 +1919,31 @@ class $$CheckAgainstTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> wishlistBooksRefs<T extends Object>(
+    Expression<T> Function($$WishlistBooksTableAnnotationComposer a) f,
+  ) {
+    final $$WishlistBooksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.wishlistBooks,
+      getReferencedColumn: (t) => t.checkBookId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WishlistBooksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.wishlistBooks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$CheckAgainstTableTableManager
@@ -1309,7 +1959,7 @@ class $$CheckAgainstTableTableManager
           $$CheckAgainstTableUpdateCompanionBuilder,
           (CheckAgainstData, $$CheckAgainstTableReferences),
           CheckAgainstData,
-          PrefetchHooks Function({bool matchesRefs})
+          PrefetchHooks Function({bool matchesRefs, bool wishlistBooksRefs})
         > {
   $$CheckAgainstTableTableManager(_$AppDatabase db, $CheckAgainstTable table)
     : super(
@@ -1358,38 +2008,63 @@ class $$CheckAgainstTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({matchesRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (matchesRefs) db.matches],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (matchesRefs)
-                    await $_getPrefetchedData<
-                      CheckAgainstData,
-                      $CheckAgainstTable,
-                      Matche
-                    >(
-                      currentTable: table,
-                      referencedTable: $$CheckAgainstTableReferences
-                          ._matchesRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$CheckAgainstTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).matchesRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where(
-                            (e) => e.checkBookId == item.id,
-                          ),
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({matchesRefs = false, wishlistBooksRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (matchesRefs) db.matches,
+                    if (wishlistBooksRefs) db.wishlistBooks,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (matchesRefs)
+                        await $_getPrefetchedData<
+                          CheckAgainstData,
+                          $CheckAgainstTable,
+                          Matche
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CheckAgainstTableReferences
+                              ._matchesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CheckAgainstTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).matchesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.checkBookId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (wishlistBooksRefs)
+                        await $_getPrefetchedData<
+                          CheckAgainstData,
+                          $CheckAgainstTable,
+                          WishlistBooksData
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CheckAgainstTableReferences
+                              ._wishlistBooksRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CheckAgainstTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).wishlistBooksRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.checkBookId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -1406,7 +2081,7 @@ typedef $$CheckAgainstTableProcessedTableManager =
       $$CheckAgainstTableUpdateCompanionBuilder,
       (CheckAgainstData, $$CheckAgainstTableReferences),
       CheckAgainstData,
-      PrefetchHooks Function({bool matchesRefs})
+      PrefetchHooks Function({bool matchesRefs, bool wishlistBooksRefs})
     >;
 typedef $$UserLibraryTableCreateCompanionBuilder =
     UserLibraryCompanion Function({
@@ -2106,6 +2781,646 @@ typedef $$MatchesTableProcessedTableManager =
       Matche,
       PrefetchHooks Function({bool libraryBookId, bool checkBookId})
     >;
+typedef $$WishlistsTableCreateCompanionBuilder =
+    WishlistsCompanion Function({
+      Value<int> id,
+      required String name,
+      Value<DateTime> createdAt,
+    });
+typedef $$WishlistsTableUpdateCompanionBuilder =
+    WishlistsCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<DateTime> createdAt,
+    });
+
+final class $$WishlistsTableReferences
+    extends BaseReferences<_$AppDatabase, $WishlistsTable, WishlistsData> {
+  $$WishlistsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$WishlistBooksTable, List<WishlistBooksData>>
+  _wishlistBooksRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.wishlistBooks,
+    aliasName: 'wishlists__id__wishlist_books__wishlist_id',
+  );
+
+  $$WishlistBooksTableProcessedTableManager get wishlistBooksRefs {
+    final manager = $$WishlistBooksTableTableManager(
+      $_db,
+      $_db.wishlistBooks,
+    ).filter((f) => f.wishlistId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_wishlistBooksRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$WishlistsTableFilterComposer
+    extends Composer<_$AppDatabase, $WishlistsTable> {
+  $$WishlistsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> wishlistBooksRefs(
+    Expression<bool> Function($$WishlistBooksTableFilterComposer f) f,
+  ) {
+    final $$WishlistBooksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.wishlistBooks,
+      getReferencedColumn: (t) => t.wishlistId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WishlistBooksTableFilterComposer(
+            $db: $db,
+            $table: $db.wishlistBooks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$WishlistsTableOrderingComposer
+    extends Composer<_$AppDatabase, $WishlistsTable> {
+  $$WishlistsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$WishlistsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $WishlistsTable> {
+  $$WishlistsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  Expression<T> wishlistBooksRefs<T extends Object>(
+    Expression<T> Function($$WishlistBooksTableAnnotationComposer a) f,
+  ) {
+    final $$WishlistBooksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.wishlistBooks,
+      getReferencedColumn: (t) => t.wishlistId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WishlistBooksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.wishlistBooks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$WishlistsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $WishlistsTable,
+          WishlistsData,
+          $$WishlistsTableFilterComposer,
+          $$WishlistsTableOrderingComposer,
+          $$WishlistsTableAnnotationComposer,
+          $$WishlistsTableCreateCompanionBuilder,
+          $$WishlistsTableUpdateCompanionBuilder,
+          (WishlistsData, $$WishlistsTableReferences),
+          WishlistsData,
+          PrefetchHooks Function({bool wishlistBooksRefs})
+        > {
+  $$WishlistsTableTableManager(_$AppDatabase db, $WishlistsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$WishlistsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$WishlistsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$WishlistsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) =>
+                  WishlistsCompanion(id: id, name: name, createdAt: createdAt),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => WishlistsCompanion.insert(
+                id: id,
+                name: name,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$WishlistsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({wishlistBooksRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (wishlistBooksRefs) db.wishlistBooks,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (wishlistBooksRefs)
+                    await $_getPrefetchedData<
+                      WishlistsData,
+                      $WishlistsTable,
+                      WishlistBooksData
+                    >(
+                      currentTable: table,
+                      referencedTable: $$WishlistsTableReferences
+                          ._wishlistBooksRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$WishlistsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).wishlistBooksRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.wishlistId == item.id),
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$WishlistsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $WishlistsTable,
+      WishlistsData,
+      $$WishlistsTableFilterComposer,
+      $$WishlistsTableOrderingComposer,
+      $$WishlistsTableAnnotationComposer,
+      $$WishlistsTableCreateCompanionBuilder,
+      $$WishlistsTableUpdateCompanionBuilder,
+      (WishlistsData, $$WishlistsTableReferences),
+      WishlistsData,
+      PrefetchHooks Function({bool wishlistBooksRefs})
+    >;
+typedef $$WishlistBooksTableCreateCompanionBuilder =
+    WishlistBooksCompanion Function({
+      Value<int> id,
+      required int wishlistId,
+      required int checkBookId,
+      Value<DateTime> addedAt,
+    });
+typedef $$WishlistBooksTableUpdateCompanionBuilder =
+    WishlistBooksCompanion Function({
+      Value<int> id,
+      Value<int> wishlistId,
+      Value<int> checkBookId,
+      Value<DateTime> addedAt,
+    });
+
+final class $$WishlistBooksTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $WishlistBooksTable, WishlistBooksData> {
+  $$WishlistBooksTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $WishlistsTable _wishlistIdTable(_$AppDatabase db) =>
+      db.wishlists.createAlias('wishlist_books__wishlist_id__wishlists__id');
+
+  $$WishlistsTableProcessedTableManager get wishlistId {
+    final $_column = $_itemColumn<int>('wishlist_id')!;
+
+    final manager = $$WishlistsTableTableManager(
+      $_db,
+      $_db.wishlists,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_wishlistIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $CheckAgainstTable _checkBookIdTable(_$AppDatabase db) => db
+      .checkAgainst
+      .createAlias('wishlist_books__check_book_id__check_against__id');
+
+  $$CheckAgainstTableProcessedTableManager get checkBookId {
+    final $_column = $_itemColumn<int>('check_book_id')!;
+
+    final manager = $$CheckAgainstTableTableManager(
+      $_db,
+      $_db.checkAgainst,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_checkBookIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$WishlistBooksTableFilterComposer
+    extends Composer<_$AppDatabase, $WishlistBooksTable> {
+  $$WishlistBooksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get addedAt => $composableBuilder(
+    column: $table.addedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$WishlistsTableFilterComposer get wishlistId {
+    final $$WishlistsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.wishlistId,
+      referencedTable: $db.wishlists,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WishlistsTableFilterComposer(
+            $db: $db,
+            $table: $db.wishlists,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CheckAgainstTableFilterComposer get checkBookId {
+    final $$CheckAgainstTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.checkBookId,
+      referencedTable: $db.checkAgainst,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CheckAgainstTableFilterComposer(
+            $db: $db,
+            $table: $db.checkAgainst,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$WishlistBooksTableOrderingComposer
+    extends Composer<_$AppDatabase, $WishlistBooksTable> {
+  $$WishlistBooksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get addedAt => $composableBuilder(
+    column: $table.addedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$WishlistsTableOrderingComposer get wishlistId {
+    final $$WishlistsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.wishlistId,
+      referencedTable: $db.wishlists,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WishlistsTableOrderingComposer(
+            $db: $db,
+            $table: $db.wishlists,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CheckAgainstTableOrderingComposer get checkBookId {
+    final $$CheckAgainstTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.checkBookId,
+      referencedTable: $db.checkAgainst,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CheckAgainstTableOrderingComposer(
+            $db: $db,
+            $table: $db.checkAgainst,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$WishlistBooksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $WishlistBooksTable> {
+  $$WishlistBooksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get addedAt =>
+      $composableBuilder(column: $table.addedAt, builder: (column) => column);
+
+  $$WishlistsTableAnnotationComposer get wishlistId {
+    final $$WishlistsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.wishlistId,
+      referencedTable: $db.wishlists,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WishlistsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.wishlists,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CheckAgainstTableAnnotationComposer get checkBookId {
+    final $$CheckAgainstTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.checkBookId,
+      referencedTable: $db.checkAgainst,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CheckAgainstTableAnnotationComposer(
+            $db: $db,
+            $table: $db.checkAgainst,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$WishlistBooksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $WishlistBooksTable,
+          WishlistBooksData,
+          $$WishlistBooksTableFilterComposer,
+          $$WishlistBooksTableOrderingComposer,
+          $$WishlistBooksTableAnnotationComposer,
+          $$WishlistBooksTableCreateCompanionBuilder,
+          $$WishlistBooksTableUpdateCompanionBuilder,
+          (WishlistBooksData, $$WishlistBooksTableReferences),
+          WishlistBooksData,
+          PrefetchHooks Function({bool wishlistId, bool checkBookId})
+        > {
+  $$WishlistBooksTableTableManager(_$AppDatabase db, $WishlistBooksTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$WishlistBooksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$WishlistBooksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$WishlistBooksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> wishlistId = const Value.absent(),
+                Value<int> checkBookId = const Value.absent(),
+                Value<DateTime> addedAt = const Value.absent(),
+              }) => WishlistBooksCompanion(
+                id: id,
+                wishlistId: wishlistId,
+                checkBookId: checkBookId,
+                addedAt: addedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int wishlistId,
+                required int checkBookId,
+                Value<DateTime> addedAt = const Value.absent(),
+              }) => WishlistBooksCompanion.insert(
+                id: id,
+                wishlistId: wishlistId,
+                checkBookId: checkBookId,
+                addedAt: addedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$WishlistBooksTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({wishlistId = false, checkBookId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (wishlistId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.wishlistId,
+                                referencedTable: $$WishlistBooksTableReferences
+                                    ._wishlistIdTable(db),
+                                referencedColumn: $$WishlistBooksTableReferences
+                                    ._wishlistIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+                    if (checkBookId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.checkBookId,
+                                referencedTable: $$WishlistBooksTableReferences
+                                    ._checkBookIdTable(db),
+                                referencedColumn: $$WishlistBooksTableReferences
+                                    ._checkBookIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$WishlistBooksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $WishlistBooksTable,
+      WishlistBooksData,
+      $$WishlistBooksTableFilterComposer,
+      $$WishlistBooksTableOrderingComposer,
+      $$WishlistBooksTableAnnotationComposer,
+      $$WishlistBooksTableCreateCompanionBuilder,
+      $$WishlistBooksTableUpdateCompanionBuilder,
+      (WishlistBooksData, $$WishlistBooksTableReferences),
+      WishlistBooksData,
+      PrefetchHooks Function({bool wishlistId, bool checkBookId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -2116,4 +3431,8 @@ class $AppDatabaseManager {
       $$UserLibraryTableTableManager(_db, _db.userLibrary);
   $$MatchesTableTableManager get matches =>
       $$MatchesTableTableManager(_db, _db.matches);
+  $$WishlistsTableTableManager get wishlists =>
+      $$WishlistsTableTableManager(_db, _db.wishlists);
+  $$WishlistBooksTableTableManager get wishlistBooks =>
+      $$WishlistBooksTableTableManager(_db, _db.wishlistBooks);
 }

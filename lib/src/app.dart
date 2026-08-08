@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import 'features/compare/compare_screen.dart';
 import 'features/home_shell.dart';
+import 'features/lists/wishlist_books_screen.dart';
 import 'features/search/search_screen.dart';
 import 'features/settings/settings_screen.dart';
 
@@ -34,6 +35,13 @@ final _router = GoRouter(
   routes: [
     GoRoute(path: '/', builder: (_, _) => const HomeShell()),
     GoRoute(path: '/search', builder: (_, _) => const SearchScreen()),
+    GoRoute(
+      path: '/wishlist',
+      builder: (context, state) => WishlistBooksScreen(
+        scope: state.extra as WishlistScope? ??
+            const WishlistScope.all(title: 'All Wishlist Books'),
+      ),
+    ),
     GoRoute(
       path: '/compare',
       builder: (context, state) => CompareScreen(

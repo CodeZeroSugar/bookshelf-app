@@ -95,6 +95,23 @@ class Counts {
 /// Result of editing a book's title/author.
 enum EditStatus { ok, notFound, duplicate, emptyTitle }
 
+/// A named wishlist: a grouping over the "all wishlist books" list.
+class Wishlist {
+  final int id;
+  final String name;
+
+  const Wishlist({required this.id, required this.name});
+}
+
+/// A named wishlist with its current book count.
+class WishlistCount {
+  final int id;
+  final String name;
+  final int count;
+
+  const WishlistCount({required this.id, required this.name, required this.count});
+}
+
 /// Result of a successful barcode scan + Open Library lookup.
 class ScannedBook {
   final String title;

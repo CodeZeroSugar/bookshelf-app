@@ -9,6 +9,7 @@ import '../../data/models.dart';
 import '../../widgets/add_result_dialog.dart';
 import '../../widgets/book_tile.dart';
 import '../../widgets/close_match_confirm_dialog.dart';
+import '../../widgets/wishlist_dialogs.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
@@ -84,6 +85,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   _checkExact == null ? _checkClose : [_checkExact!],
                   exact: _checkExact != null,
                   onBook: (b) => _checkActions(context, b),
+                  onLongPress: (b) => _wishlistLongPress(b),
                 ),
               ],
             ),
@@ -96,6 +98,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     List<Book> books, {
     required bool exact,
     required void Function(Book) onBook,
+    void Function(Book)? onLongPress,
   }) {
     final theme = Theme.of(context);
     return Column(
@@ -114,8 +117,34 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             child: Text('No matches', style: theme.textTheme.bodySmall),
           )
         else
-          for (final b in books) BookTile(book: b, onTap: () => onBook(b)),
+          for (final b in books)
+            BookTile(
+              book: b,
+              onTap: () => onBook(b),
+              onLongPress: onLongPress == null ? null : () => onLongPress(b),
+            ),
       ],
+    );
+  }
+
+  Future<void> _wishlistLongPress(Book book) async {
+    final lists = await ref.read(wishlistCountsProvider.future);
+    if (lists.isEmpty || !mounted) return;
+    final chosen = await showWishlistPickerDialog(
+      context,
+      wishlists: lists,
+      title: 'Add "${book.title}" to a wishlist',
+    );
+    if (chosen == null || !mounted) return;
+    await ref
+        .read(booksRepositoryProvider)
+        .addBookToWishlist(chosen, book.title);
+    ref.invalidate(wishlistCountsProvider);
+    ref.invalidate(wishlistMembershipsProvider);
+    if (!mounted) return;
+    final name = lists.firstWhere((l) => l.id == chosen).name;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Added to "$name"')),
     );
   }
 

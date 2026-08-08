@@ -44,15 +44,17 @@ lib/
       open_library.dart            Open Library client (dio, in-memory cache, User-Agent w/ contact email)
       providers.dart               Riverpod providers (db, repository, futures)
     data/
-      database.dart                drift schema (CheckAgainst, UserLibrary, Matches)
+      database.dart                drift schema (CheckAgainst, UserLibrary, Matches, Wishlists, WishlistBooks)
       database.g.dart              GENERATED — do not edit by hand
-      books_repository.dart        BooksRepository: port of bookshelf-db store.Store
+      books_repository.dart        BooksRepository: port of bookshelf-db store.Store + named wishlists
       models.dart                  plain Dart models (no drift imports)
     features/
       home_shell.dart              3 tabs: Dashboard, Library, Wishlist
       dashboard/ library/ search/ compare/ settings/ scan/
-    widgets/                       shared UI: add_book_sheet, add_result_dialog, close_match_picker, book_tile
-test/                              matching, repository, export/import, isbn lookup, widget tests
+      library/ contains book_actions.dart (shared book sheet), wishlist_tab.dart,
+              wishlist_books_screen.dart (multi-select add/remove per wishlist)
+    widgets/                       shared UI: add_book_sheet, add_result_dialog, close_match_picker, book_tile, wishlist_dialogs
+test/                              matching, repository, export/import, isbn lookup, schema migration, widget tests
 ```
 
 ## Hard rules
@@ -66,6 +68,10 @@ test/                              matching, repository, export/import, isbn loo
   the UI never runs compare manually. Keep that invariant when changing the
   repository.
 - **Models stay drift-free**: `lib/src/data/models.dart` has no drift imports.
+- **Named wishlists are groupings, not a second store**: the `check_against`
+  table is the single "All Wishlist Books" list; `WishlistBooks` only maps
+  check rows into named `Wishlists`, so a book can be in many lists and
+  deleting it from the all-list cascades everywhere. Keep that invariant.
 - **Schema changes**: bump `schemaVersion`, add an `onUpgrade` step in
   `database.dart`, run build_runner to regen `database.g.dart`, and update tests.
 - **JSON import/export shape must match the Go CLI**: array of

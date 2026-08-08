@@ -33,3 +33,12 @@ final matchesProvider = FutureProvider<List<Match>>(
 
 final missingProvider = FutureProvider<List<CheckEntry>>(
     (ref) => ref.watch(booksRepositoryProvider).missing());
+
+final allWishlistsProvider = FutureProvider<List<Wishlist>>(
+    (ref) => ref.watch(booksRepositoryProvider).allWishlists());
+
+final wishlistCountsProvider = FutureProvider<List<WishlistCount>>(
+    (ref) => ref.watch(booksRepositoryProvider).wishlistCounts());
+
+final wishlistMembershipsProvider = FutureProvider<Map<int, List<int>>>(
+    (ref) => ref.watch(booksRepositoryProvider).wishlistMemberships());

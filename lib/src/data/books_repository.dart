@@ -289,6 +289,102 @@ class BooksRepository {
     );
   }
 
+  // --- named wishlists ----------------------------------------------------
+
+  /// Creates a named wishlist. Throws [ArgumentError] for a blank or
+  /// duplicate name.
+  Future<int> createWishlist(String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) throw ArgumentError('Wishlist name is required');
+    final existing = await db.select(db.wishlists).get();
+    for (final w in existing) {
+      if (w.name.toLowerCase() == trimmed.toLowerCase()) {
+        throw ArgumentError('A wishlist named "$trimmed" already exists');
+      }
+    }
+    return db.into(db.wishlists).insert(WishlistsCompanion.insert(name: trimmed));
+  }
+
+  Future<void> deleteWishlist(int wishlistId) async {
+    await (db.delete(db.wishlists)..where((w) => w.id.equals(wishlistId))).go();
+  }
+
+  /// Named wishlists ordered alphabetically by name.
+  Future<List<Wishlist>> allWishlists() async {
+    final rows = await (db.select(db.wishlists)
+          ..orderBy([(w) => OrderingTerm(expression: w.name, mode: OrderingMode.asc)]))
+        .get();
+    return rows.map((r) => Wishlist(id: r.id, name: r.name)).toList();
+  }
+
+  /// Named wishlists with their book counts, ordered alphabetically.
+  Future<List<WishlistCount>> wishlistCounts() async {
+    final wishlists = await allWishlists();
+    if (wishlists.isEmpty) return const <WishlistCount>[];
+    final membership = await db.select(db.wishlistBooks).get();
+    final counts = <int, int>{};
+    for (final m in membership) {
+      counts[m.wishlistId] = (counts[m.wishlistId] ?? 0) + 1;
+    }
+    return [
+      for (final w in wishlists)
+        WishlistCount(id: w.id, name: w.name, count: counts[w.id] ?? 0),
+    ];
+  }
+
+  /// The books in a named wishlist, ordered by title.
+  Future<List<CheckEntry>> booksInWishlist(int wishlistId) async {
+    final rows = await (db.select(db.checkAgainst).join([
+      innerJoin(
+        db.wishlistBooks,
+        db.wishlistBooks.checkBookId.equalsExp(db.checkAgainst.id),
+      ),
+    ])
+      ..where(db.wishlistBooks.wishlistId.equals(wishlistId))
+      ..orderBy([OrderingTerm(expression: db.checkAgainst.title, mode: OrderingMode.asc)]))
+      .get();
+    return rows.map((r) {
+      final c = r.readTable(db.checkAgainst);
+      return CheckEntry(id: c.id, book: Book(c.title, c.author));
+    }).toList();
+  }
+
+  /// Adds a book (by title) to a named wishlist. The book must already be in
+  /// the all wishlist list; re-adding is a no-op.
+  Future<void> addBookToWishlist(int wishlistId, String title) async {
+    final norm = normalize(title);
+    if (norm.isEmpty) return;
+    final row = await _getCheckRow(norm);
+    if (row == null) return;
+    await db.into(db.wishlistBooks).insert(
+          WishlistBooksCompanion.insert(
+            wishlistId: wishlistId,
+            checkBookId: row.id,
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+  }
+
+  Future<void> removeBooksFromWishlist(
+      int wishlistId, List<int> checkBookIds) async {
+    if (checkBookIds.isEmpty) return;
+    await (db.delete(db.wishlistBooks)
+          ..where((wb) =>
+              wb.wishlistId.equals(wishlistId) &
+              wb.checkBookId.isIn(checkBookIds)))
+        .go();
+  }
+
+  /// check_against row id -> the ids of the named wishlists it belongs to.
+  Future<Map<int, List<int>>> wishlistMemberships() async {
+    final rows = await db.select(db.wishlistBooks).get();
+    final map = <int, List<int>>{};
+    for (final r in rows) {
+      map.putIfAbsent(r.checkBookId, () => <int>[]).add(r.wishlistId);
+    }
+    return map;
+  }
+
   // --- status / clear -----------------------------------------------------
 
   Future<Counts> counts() async {

@@ -7,9 +7,11 @@ import '../data/models.dart';
 import '../widgets/add_book_sheet.dart';
 import '../widgets/add_result_dialog.dart';
 import '../widgets/close_match_confirm_dialog.dart';
+import '../widgets/wishlist_dialogs.dart';
 import 'dashboard/dashboard_screen.dart';
 import 'lists/book_list_screen.dart';
 import 'lists/list_kind.dart';
+import 'lists/wishlist_tab.dart';
 
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
@@ -63,6 +65,23 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
     ref.invalidate(countsProvider);
     ref.invalidate(isLibrary ? allLibraryProvider : allCheckProvider);
+
+    if (!isLibrary && result.added == 1) {
+      final lists = await ref.read(wishlistCountsProvider.future);
+      if (mounted && lists.isNotEmpty) {
+        final chosen = await showWishlistPickerDialog(
+          context,
+          wishlists: lists,
+          title: 'Add to a named wishlist too?',
+        );
+        if (chosen != null && mounted) {
+          await repo.addBookToWishlist(chosen, book.title);
+          ref.invalidate(wishlistCountsProvider);
+          ref.invalidate(wishlistMembershipsProvider);
+        }
+      }
+    }
+
     if (!mounted) return;
     await showAddResultDialog(context, result, isLibrary: isLibrary);
   }
@@ -101,7 +120,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             onOpenWishlist: () => setState(() => _index = 2),
           ),
           const BookListScreen(kind: ListKind.library),
-          const BookListScreen(kind: ListKind.check),
+          const WishlistTab(),
         ],
       ),
       floatingActionButton: _index == 0
