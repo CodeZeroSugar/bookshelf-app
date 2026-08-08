@@ -5,6 +5,8 @@ import 'features/compare/compare_screen.dart';
 import 'features/home_shell.dart';
 import 'features/lists/wishlist_books_screen.dart';
 import 'features/search/search_screen.dart';
+import 'features/settings/changelog_screen.dart';
+import 'features/settings/help_screen.dart';
 import 'features/settings/settings_screen.dart';
 
 class BookshelfApp extends StatelessWidget {
@@ -50,5 +52,7 @@ final _router = GoRouter(
       ),
     ),
     GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
+    GoRoute(path: '/help', builder: (_, _) => const HelpScreen()),
+    GoRoute(path: '/changelog', builder: (_, _) => const ChangelogScreen()),
   ],
 );
