@@ -92,3 +92,7 @@ lib/
     widgets/                       shared UI: add sheet, result dialog, match picker, tiles
 test/                              matching, repository, export/import, isbn lookup, widgets
 ```
+
+## License
+
+[MIT](LICENSE)
