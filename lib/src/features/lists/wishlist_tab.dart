@@ -5,13 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../../core/providers.dart';
 import '../../data/models.dart';
 import '../../widgets/wishlist_dialogs.dart';
-import 'book_list_screen.dart';
-import 'list_kind.dart';
 import 'wishlist_books_screen.dart';
 
-/// The Wishlist tab. With no named wishlists it behaves exactly like the
-/// plain all-books list; once named wishlists exist it shows an overview of
-/// "All Wishlist Books" plus each named list.
+/// The Wishlist tab. Always shows an overview of "All Wishlist Books" plus
+/// any named wishlist lists, with a "New wishlist" action to create one.
 class WishlistTab extends ConsumerWidget {
   const WishlistTab({super.key});
 
@@ -21,8 +18,7 @@ class WishlistTab extends ConsumerWidget {
     return counts.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text('Error: $e')),
-      data: (lists) =>
-          lists.isEmpty ? const BookListScreen(kind: ListKind.check) : _Overview(lists: lists),
+      data: (lists) => _Overview(lists: lists),
     );
   }
 }
