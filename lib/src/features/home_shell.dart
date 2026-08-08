@@ -34,6 +34,17 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     final book = Book(added.title, added.author);
     final isLibrary = kind == ListKind.library;
 
+    if (!isLibrary) {
+      final (inLibrary, _) = await repo.lookupInLibrary(book.title);
+      if (inLibrary != null && mounted) {
+        final proceed = await showLibraryHitConfirmDialog(
+          context,
+          book: inLibrary,
+        );
+        if (!proceed || !mounted) return;
+      }
+    }
+
     final close = isLibrary
         ? await repo.closeMatchesInLibrary(book)
         : await repo.closeMatchesInCheck(book);
