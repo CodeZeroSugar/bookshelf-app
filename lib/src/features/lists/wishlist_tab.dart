@@ -32,6 +32,28 @@ class _Overview extends ConsumerWidget {
     await createWishlistFlow(context, ref);
   }
 
+  Future<void> _showDeleteSheet(
+      BuildContext context, WidgetRef ref, WishlistCount wishlist) async {
+    final delete = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.delete_outline, color: Colors.red),
+              title: const Text('Delete wishlist'),
+              onTap: () => Navigator.pop(ctx, true),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (delete == true && context.mounted) {
+      await _deleteWishlist(context, ref, wishlist);
+    }
+  }
+
   Future<void> _deleteWishlist(
       BuildContext context, WidgetRef ref, WishlistCount wishlist) async {
     final confirmed = await showDialog<bool>(
@@ -84,15 +106,12 @@ class _Overview extends ConsumerWidget {
               leading: const Icon(Icons.folder_outlined),
               title: Text(w.name),
               subtitle: Text('${w.count} ${w.count == 1 ? 'book' : 'books'}'),
-              trailing: IconButton(
-                icon: const Icon(Icons.delete_outline),
-                tooltip: 'Delete wishlist',
-                onPressed: () => _deleteWishlist(context, ref, w),
-              ),
+              trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push(
                 '/wishlist',
                 extra: WishlistScope.named(wishlistId: w.id, title: w.name),
               ),
+              onLongPress: () => _showDeleteSheet(context, ref, w),
             ),
           const Divider(),
           ListTile(
