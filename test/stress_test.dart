@@ -24,38 +24,38 @@ void main() {
 
   String title(int i) => 'Book $i';
 
-  test('import loop: library', () async {
+  test('batch import: library', () async {
     final (db, repo) = await fresh();
     addTearDown(db.close);
+    final books = [for (var i = 0; i < n; i++) Book(title(i), 'Author $i')];
     final sw = Stopwatch()..start();
-    for (var i = 0; i < n; i++) {
-      await repo.addToLibrary(Book(title(i), 'Author $i'));
-    }
+    final (added, skipped) = await repo.importToLibrary(books);
     sw.stop();
     // ignore: avoid_print
-    print('import library ($n): ${sw.elapsedMilliseconds} ms');
+    print('import library batch ($n): ${sw.elapsedMilliseconds} ms');
+    expect(added, n);
+    expect(skipped, 0);
     expect((await repo.allLibrary()).length, n);
   });
 
-  test('import loop: wishlist', () async {
+  test('batch import: wishlist', () async {
     final (db, repo) = await fresh();
     addTearDown(db.close);
+    final books = [for (var i = 0; i < n; i++) Book(title(i), '')];
     final sw = Stopwatch()..start();
-    for (var i = 0; i < n; i++) {
-      await repo.addToCheck(Book(title(i), ''));
-    }
+    final (added, skipped) = await repo.importToWishlist(books);
     sw.stop();
     // ignore: avoid_print
-    print('import wishlist ($n): ${sw.elapsedMilliseconds} ms');
+    print('import wishlist batch ($n): ${sw.elapsedMilliseconds} ms');
+    expect(added, n);
+    expect(skipped, 0);
     expect((await repo.allCheckAgainst()).length, n);
   });
 
   test('single add + sync at scale', () async {
     final (db, repo) = await fresh();
     addTearDown(db.close);
-    for (var i = 0; i < n; i++) {
-      await repo.addToLibrary(Book(title(i), ''));
-    }
+    await repo.importToLibrary([for (var i = 0; i < n; i++) Book(title(i), '')]);
     final sw = Stopwatch()..start();
     await repo.addToLibrary(const Book('One More', ''));
     sw.stop();
@@ -67,9 +67,7 @@ void main() {
   test('trie build and search', () async {
     final (db, repo) = await fresh();
     addTearDown(db.close);
-    for (var i = 0; i < n; i++) {
-      await repo.addToCheck(Book(title(i), ''));
-    }
+    await repo.importToWishlist([for (var i = 0; i < n; i++) Book(title(i), '')]);
     final entries = await repo.allCheckAgainst();
 
     final build = Stopwatch()..start();
@@ -123,14 +121,13 @@ void main() {
   test('compare at scale', () async {
     final (db, repo) = await fresh();
     addTearDown(db.close);
+    final books = [for (var i = 0; i < n; i++) Book(title(i), '')];
     final seed = Stopwatch()..start();
-    for (var i = 0; i < n; i++) {
-      await repo.addToLibrary(Book(title(i), ''));
-      await repo.addToCheck(Book(title(i), ''));
-    }
+    await repo.importToLibrary(books);
+    await repo.importToWishlist(books);
     seed.stop();
     // ignore: avoid_print
-    print('seed library+wishlist ($n each): ${seed.elapsedMilliseconds} ms');
+    print('seed library+wishlist batch ($n each): ${seed.elapsedMilliseconds} ms');
 
     final sw = Stopwatch()..start();
     final matches = await repo.compare();

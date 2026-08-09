@@ -269,18 +269,9 @@ class SettingsScreen extends ConsumerWidget {
     }
 
     final repo = ref.read(booksRepositoryProvider);
-    var added = 0;
-    var skipped = 0;
-    for (final b in books) {
-      final AddResult res;
-      if (isLibrary) {
-        res = await repo.addToLibrary(b);
-      } else {
-        res = await repo.addToCheck(b);
-      }
-      added += res.added;
-      skipped += res.skipped;
-    }
+    final (added, skipped) = isLibrary
+        ? await repo.importToLibrary(books)
+        : await repo.importToWishlist(books);
     _invalidate(ref);
     if (context.mounted) {
       _toast(context, 'Imported $added, skipped $skipped already-present');

@@ -66,6 +66,74 @@ class BooksRepository {
     return AddResult(added: 1, hit: await _checkHit(norm));
   }
 
+  // --- bulk import --------------------------------------------------------
+
+  /// Bulk-adds books to the library. Returns (added, skipped). Skips exact
+  /// normalized-title duplicates (already present or repeated in the batch)
+  /// and re-syncs matches once at the end.
+  Future<(int, int)> importToLibrary(List<Book> books) =>
+      _importTo(books, isLibrary: true);
+
+  /// Bulk-adds books to the wishlist. Returns (added, skipped). Skips exact
+  /// normalized-title duplicates (already present or repeated in the batch)
+  /// and re-syncs matches once at the end.
+  Future<(int, int)> importToWishlist(List<Book> books) =>
+      _importTo(books, isLibrary: false);
+
+  Future<(int, int)> _importTo(List<Book> books,
+      {required bool isLibrary}) async {
+    if (books.isEmpty) return (0, 0);
+    final norms = [for (final b in books) normalize(b.title)];
+
+    final seen = isLibrary
+        ? <String>{
+            for (final r in await (db.select(db.userLibrary)
+              ..where((t) => t.normalizedTitle.isIn(norms)))
+                .get())
+              r.normalizedTitle,
+          }
+        : <String>{
+            for (final r in await (db.select(db.checkAgainst)
+              ..where((t) => t.normalizedTitle.isIn(norms)))
+                .get())
+              r.normalizedTitle,
+          };
+
+    var added = 0;
+    var skipped = 0;
+    await db.transaction(() async {
+      for (var i = 0; i < books.length; i++) {
+        final norm = norms[i];
+        if (norm.isEmpty || !seen.add(norm)) {
+          skipped++;
+          continue;
+        }
+        final b = books[i];
+        if (isLibrary) {
+          await db.into(db.userLibrary).insert(
+                UserLibraryCompanion.insert(
+                  title: b.title,
+                  author: Value(b.author),
+                  normalizedTitle: norm,
+                ),
+              );
+        } else {
+          await db.into(db.checkAgainst).insert(
+                CheckAgainstCompanion.insert(
+                  title: b.title,
+                  author: Value(b.author),
+                  normalizedTitle: norm,
+                ),
+              );
+        }
+        added++;
+      }
+    });
+
+    await _syncMatches();
+    return (added, skipped);
+  }
+
   Future<MatchHit?> _checkHit(String norm) async {
     final row = await _getCheckRow(norm);
     if (row == null) return null;

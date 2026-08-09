@@ -324,4 +324,59 @@ void main() {
         list, const Book('Little Blue Truck a board book', ''));
     expect(close, isEmpty);
   });
+
+  test('importToLibrary adds all new books', () async {
+    final books = [
+      const Book('Alpha', ''),
+      const Book('Beta', 'Author'),
+      const Book('Gamma', ''),
+    ];
+    final (added, skipped) = await repo.importToLibrary(books);
+    expect(added, 3);
+    expect(skipped, 0);
+    expect((await repo.allLibrary()).length, 3);
+  });
+
+  test('importToLibrary skips existing and in-batch duplicates', () async {
+    await repo.addToLibrary(const Book('Alpha', ''));
+    final (added, skipped) = await repo.importToLibrary(const [
+      Book('alpha!', ''),
+      Book('Beta', ''),
+      Book('BETA', ''),
+    ]);
+    expect(added, 1);
+    expect(skipped, 2);
+    expect((await repo.allLibrary()).length, 2);
+  });
+
+  test('importToLibrary re-syncs matches once', () async {
+    await repo.addToCheck(const Book('Alpha', ''));
+    await repo.addToCheck(const Book('Beta', ''));
+    final (added, skipped) = await repo.importToLibrary(const [
+      Book('Alpha', ''),
+      Book('Beta', ''),
+      Book('Gamma', ''),
+    ]);
+    expect(added, 3);
+    expect(skipped, 0);
+    final m = await repo.matches();
+    expect(m.length, 2);
+  });
+
+  test('importToWishlist adds and skips duplicates', () async {
+    await repo.addToCheck(const Book('Alpha', ''));
+    final (added, skipped) = await repo.importToWishlist(const [
+      Book('alpha!', ''),
+      Book('Beta', ''),
+    ]);
+    expect(added, 1);
+    expect(skipped, 1);
+    expect((await repo.allCheckAgainst()).length, 2);
+  });
+
+  test('imports handle an empty list', () async {
+    final (a, s) = await repo.importToLibrary(const []);
+    expect(a, 0);
+    expect(s, 0);
+  });
 }
