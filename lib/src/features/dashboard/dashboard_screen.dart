@@ -166,7 +166,7 @@ class DashboardScreen extends ConsumerWidget {
           child: Center(
             child: FilledButton.icon(
               onPressed: () => _checkBook(context, ref),
-              icon: const Icon(Icons.search),
+              icon: const Icon(Icons.qr_code_scanner),
               label: const Text('Check a Book'),
             ),
           ),
