@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'core/providers.dart';
 import 'features/compare/compare_screen.dart';
 import 'features/home_shell.dart';
 import 'features/lists/wishlist_books_screen.dart';
@@ -9,11 +11,11 @@ import 'features/settings/changelog_screen.dart';
 import 'features/settings/help_screen.dart';
 import 'features/settings/settings_screen.dart';
 
-class BookshelfApp extends StatelessWidget {
+class BookshelfApp extends ConsumerWidget {
   const BookshelfApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final seed = const Color(0xFF3F51B5);
     return MaterialApp.router(
       title: 'Bookshelf',
@@ -27,6 +29,7 @@ class BookshelfApp extends StatelessWidget {
         useMaterial3: true,
         brightness: Brightness.dark,
       ),
+      themeMode: ref.watch(themeModeProvider),
       routerConfig: _router,
     );
   }

@@ -1,9 +1,37 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/books_repository.dart';
 import '../data/database.dart';
 import '../data/models.dart';
 import 'open_library.dart';
+
+/// Overridden in `main()` with the loaded [SharedPreferences] instance.
+final sharedPreferencesProvider =
+    Provider<SharedPreferences>((ref) => throw UnimplementedError());
+
+/// The user's light/dark/system theme choice.
+final themeModeProvider =
+    NotifierProvider<ThemeModeNotifier, ThemeMode>(ThemeModeNotifier.new);
+
+class ThemeModeNotifier extends Notifier<ThemeMode> {
+  static const _key = 'theme_mode';
+
+  @override
+  ThemeMode build() {
+    final stored = ref.watch(sharedPreferencesProvider).getString(_key);
+    return ThemeMode.values.firstWhere(
+      (m) => m.name == stored,
+      orElse: () => ThemeMode.system,
+    );
+  }
+
+  Future<void> set(ThemeMode mode) async {
+    state = mode;
+    await ref.read(sharedPreferencesProvider).setString(_key, mode.name);
+  }
+}
 
 final appDatabaseProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase();

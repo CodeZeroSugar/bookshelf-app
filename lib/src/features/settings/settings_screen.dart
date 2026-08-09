@@ -29,6 +29,18 @@ class SettingsScreen extends ConsumerWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            child: Text('Appearance', style: theme.textTheme.titleSmall),
+          ),
+          ListTile(
+            leading: const Icon(Icons.brightness_6_outlined),
+            title: const Text('Theme'),
+            subtitle: Text(_themeLabel(ref.watch(themeModeProvider))),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _chooseTheme(context, ref),
+          ),
+          const Divider(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
             child: Text('Export', style: theme.textTheme.titleSmall),
           ),
           ListTile(
@@ -313,6 +325,21 @@ class SettingsScreen extends ConsumerWidget {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> _chooseTheme(BuildContext context, WidgetRef ref) {
+    return showDialog<void>(
+      context: context,
+      builder: (ctx) => _ChooseThemeDialog(
+        initial: ref.read(themeModeProvider),
+      ),
+    );
+  }
+
+  String _themeLabel(ThemeMode mode) => switch (mode) {
+        ThemeMode.light => 'Light',
+        ThemeMode.dark => 'Dark',
+        ThemeMode.system => 'System',
+      };
+
   Future<void> _showImportHelp(BuildContext context) {
     return showDialog<void>(
       context: context,
@@ -462,6 +489,63 @@ class _VersionText extends StatelessWidget {
             : '${info.version} (${info.buildNumber})';
         return Text('Current version: $v');
       },
+    );
+  }
+}
+
+/// Light/dark/system picker. Applies the selection on OK only.
+class _ChooseThemeDialog extends ConsumerStatefulWidget {
+  final ThemeMode initial;
+
+  const _ChooseThemeDialog({required this.initial});
+
+  @override
+  ConsumerState<_ChooseThemeDialog> createState() => _ChooseThemeDialogState();
+}
+
+class _ChooseThemeDialogState extends ConsumerState<_ChooseThemeDialog> {
+  late ThemeMode _selected = widget.initial;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AlertDialog(
+      title: const Text('Choose theme'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final mode in ThemeMode.values)
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              title: Text(switch (mode) {
+                ThemeMode.light => 'Light',
+                ThemeMode.dark => 'Dark',
+                ThemeMode.system => 'System (follow device)',
+              }),
+              trailing: Icon(
+                _selected == mode
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_unchecked,
+                color: _selected == mode ? theme.colorScheme.primary : null,
+              ),
+              onTap: () => setState(() => _selected = mode),
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () {
+            ref.read(themeModeProvider.notifier).set(_selected);
+            Navigator.pop(context);
+          },
+          child: const Text('OK'),
+        ),
+      ],
     );
   }
 }
