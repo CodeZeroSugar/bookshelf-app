@@ -32,16 +32,19 @@ class DashboardScreen extends ConsumerWidget {
         children: [
           const SizedBox(height: 8),
           counts.when(
-            loading: () => const SizedBox(height: 80, child: Center(child: CircularProgressIndicator())),
+            loading: () => const SizedBox(
+              height: 80,
+              child: Center(child: CircularProgressIndicator()),
+            ),
             error: (e, _) => Text('Error: $e'),
             data: (Counts c) => Row(
               children: [
                 _statCard(
                   context,
-                  'Wishlist',
-                  c.check,
-                  Icons.checklist,
-                  onTap: onOpenWishlist,
+                  'Matches',
+                  c.matches,
+                  Icons.compare_arrows,
+                  onTap: () => context.push('/compare'),
                 ),
                 const SizedBox(width: 12),
                 _statCard(
@@ -54,10 +57,10 @@ class DashboardScreen extends ConsumerWidget {
                 const SizedBox(width: 12),
                 _statCard(
                   context,
-                  'Matches',
-                  c.matches,
-                  Icons.compare_arrows,
-                  onTap: () => context.push('/compare'),
+                  'Wishlist',
+                  c.check,
+                  Icons.checklist,
+                  onTap: onOpenWishlist,
                 ),
               ],
             ),
@@ -81,7 +84,9 @@ class DashboardScreen extends ConsumerWidget {
             child: ListTile(
               leading: const Icon(Icons.compare_arrows),
               title: const Text('Compare'),
-              subtitle: const Text('Report which library books are on your wishlist'),
+              subtitle: const Text(
+                'Report which library books are on your wishlist',
+              ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push('/compare'),
             ),
