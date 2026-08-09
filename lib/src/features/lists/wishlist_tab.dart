@@ -3,18 +3,135 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/providers.dart';
+import '../../core/trie.dart';
 import '../../data/models.dart';
+import '../../widgets/book_tile.dart';
 import '../../widgets/wishlist_dialogs.dart';
+import 'book_actions.dart';
 import 'wishlist_books_screen.dart';
 
-/// The Wishlist tab. Always shows an overview of "All Wishlist Books" plus
-/// any named wishlist lists, with a "New wishlist" action to create one.
-class WishlistTab extends ConsumerWidget {
-  const WishlistTab({super.key});
+/// The Wishlist tab: an overview of "All Wishlist Books" plus any named
+/// wishlists, with a search that filters All Wishlist Books in place and a
+/// "New wishlist" action.
+class WishlistTab extends ConsumerStatefulWidget {
+  final VoidCallback onBackToHome;
+
+  const WishlistTab({super.key, required this.onBackToHome});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<WishlistTab> createState() => _WishlistTabState();
+}
+
+class _WishlistTabState extends ConsumerState<WishlistTab> {
+  final _searchController = TextEditingController();
+  bool _searching = false;
+  String _query = '';
+  TitleTrie? _trie;
+  List<CheckEntry>? _trieEntries;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  TitleTrie _trieFor(List<CheckEntry> entries) {
+    if (!identical(_trieEntries, entries)) {
+      _trie = wishlistTrie(entries);
+      _trieEntries = entries;
+    }
+    return _trie!;
+  }
+
+  void _exitSearch() {
+    _searchController.clear();
+    setState(() {
+      _searching = false;
+      _query = '';
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final counts = ref.watch(wishlistCountsProvider);
+    final all = ref.watch(allCheckProvider);
+    final searching = _searching && _query.trim().isNotEmpty;
+
+    return Scaffold(
+      appBar: AppBar(
+        leading: BackButton(onPressed: widget.onBackToHome),
+        title: _searching
+            ? TextField(
+                controller: _searchController,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  hintText: 'Search wishlist…',
+                  border: InputBorder.none,
+                ),
+                onChanged: (v) => setState(() => _query = v),
+              )
+            : const Text('Wishlist'),
+        actions: [
+          if (_searching)
+            IconButton(
+              icon: const Icon(Icons.close),
+              tooltip: 'Close search',
+              onPressed: _exitSearch,
+            )
+          else
+            IconButton(
+              icon: const Icon(Icons.search),
+              tooltip: 'Search',
+              onPressed: () => setState(() => _searching = true),
+            ),
+        ],
+      ),
+      floatingActionButton: searching
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => addBookFlow(context, ref, isLibrary: false),
+              icon: const Icon(Icons.add),
+              label: const Text('Add to wishlist'),
+            ),
+      body: searching ? _buildSearchResults(all) : _buildOverview(counts),
+    );
+  }
+
+  Widget _buildSearchResults(AsyncValue<List<CheckEntry>> all) {
+    return all.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, _) => Center(child: Text('Error: $e')),
+      data: (entries) {
+        final trie = _trieFor(entries);
+        final query = _query.trim();
+        final visible = hybridSearch(
+          entries,
+          (e) => e.book.title,
+          (e) => e.id,
+          trie,
+          query,
+        );
+        if (visible.isEmpty) {
+          return Center(
+            child: Text('No matches for "$query"', textAlign: TextAlign.center),
+          );
+        }
+        return ListView.builder(
+          itemCount: visible.length,
+          itemBuilder: (_, i) {
+            final e = visible[i];
+            return BookTile(
+              book: e.book,
+              onTap: () => showBookActions(context, ref, e.book,
+                  addedAt: e.addedAt, isLibrary: false),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildOverview(AsyncValue<List<WishlistCount>> counts) {
     return counts.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text('Error: $e')),

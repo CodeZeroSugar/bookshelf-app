@@ -2,16 +2,15 @@ import '../data/models.dart';
 import 'matching.dart';
 
 /// Character-level trie over the words of normalized titles. Each node maps a
-/// letter to the next node and records the entry ids whose words pass through
-/// it, so a prefix lookup returns every entry with a word starting with that
-/// prefix.
+/// letter to the next node and records the ids whose words pass through it, so
+/// a prefix lookup returns every entry with a word starting with that prefix.
 class TitleTrie {
   final _Node _root = _Node();
 
-  TitleTrie.build(Iterable<CheckEntry> entries) {
-    for (final e in entries) {
-      for (final word in normalize(e.book.title).split(' ')) {
-        if (word.isNotEmpty) _insert(word, e.id);
+  TitleTrie.buildFrom(Iterable<(int, String)> idTitlePairs) {
+    for (final (id, title) in idTitlePairs) {
+      for (final word in normalize(title).split(' ')) {
+        if (word.isNotEmpty) _insert(word, id);
       }
     }
   }
@@ -42,13 +41,19 @@ class _Node {
   final Set<int> ids = {};
 }
 
-/// Hybrid wishlist search: trie prefix/word autocomplete first, merged with
-/// fuzzy close-match suggestions (deduplicated, appended after the trie hits).
-/// An empty query returns everything.
-List<CheckEntry> searchWishlistEntries(
-    List<CheckEntry> entries, TitleTrie trie, String query) {
+/// Hybrid search over any list of items with an id and a title: trie
+/// prefix/word autocomplete first, merged with fuzzy close-match suggestions
+/// (deduplicated, appended after the trie hits). An empty query returns
+/// everything.
+List<T> hybridSearch<T>(
+  List<T> items,
+  String Function(T) titleOf,
+  int Function(T) idOf,
+  TitleTrie trie,
+  String query,
+) {
   final norm = normalize(query);
-  if (norm.isEmpty) return entries;
+  if (norm.isEmpty) return items;
 
   final words = norm.split(' ').where((w) => w.isNotEmpty).toList();
   Set<int>? trieIds;
@@ -58,18 +63,34 @@ List<CheckEntry> searchWishlistEntries(
     if (trieIds.isEmpty) break;
   }
   final trieHits = [
-    for (final e in entries)
-      if (trieIds?.contains(e.id) ?? false) e,
+    for (final e in items)
+      if (trieIds?.contains(idOf(e)) ?? false) e,
   ];
 
-  final norms = entries.map((e) => normalize(e.book.title)).toList();
-  final fuzzy =
-      closeMatches(norm, norms, limit: norms.isEmpty ? 1 : norms.length);
+  final titles = items.map((e) => normalize(titleOf(e))).toList();
+  final fuzzy = closeMatches(norm, titles,
+      limit: titles.isEmpty ? 1 : titles.length);
   final fuzzyHits = [
     for (final m in fuzzy)
-      for (final e in entries)
-        if (normalize(e.book.title) == m && !trieIds!.contains(e.id)) e,
+      for (final e in items)
+        if (normalize(titleOf(e)) == m && !trieIds!.contains(idOf(e))) e,
   ];
 
   return [...trieHits, ...fuzzyHits];
+}
+
+/// Convenience wrapper for wishlist entries.
+TitleTrie wishlistTrie(Iterable<CheckEntry> entries) =>
+    TitleTrie.buildFrom([for (final e in entries) (e.id, e.book.title)]);
+
+/// Convenience wrapper for wishlist entries.
+List<CheckEntry> searchWishlistEntries(
+    List<CheckEntry> entries, TitleTrie trie, String query) {
+  return hybridSearch(
+    entries,
+    (e) => e.book.title,
+    (e) => e.id,
+    trie,
+    query,
+  );
 }

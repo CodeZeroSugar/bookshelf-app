@@ -1,10 +1,9 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/amazon.dart';
 import '../../core/providers.dart';
+import '../../core/trie.dart';
 import '../../data/models.dart';
 import '../../widgets/add_result_dialog.dart';
 import '../../widgets/book_tile.dart';
@@ -20,42 +19,62 @@ class SearchScreen extends ConsumerStatefulWidget {
 
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _controller = TextEditingController();
-  Timer? _debounce;
-  bool _searched = false;
-
-  Book? _libraryExact;
-  List<Book> _libraryClose = [];
-  Book? _checkExact;
-  List<Book> _checkClose = [];
+  String _query = '';
+  TitleTrie? _libTrie;
+  List<LibraryEntry>? _libTrieEntries;
+  TitleTrie? _checkTrie;
+  List<CheckEntry>? _checkTrieEntries;
 
   @override
   void dispose() {
-    _debounce?.cancel();
     _controller.dispose();
     super.dispose();
   }
 
-  void _onChanged(String q) {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 250), () => _search(q));
+  TitleTrie _libTrieFor(List<LibraryEntry> entries) {
+    if (!identical(_libTrieEntries, entries)) {
+      _libTrie = TitleTrie.buildFrom([
+        for (final e in entries) (e.id, e.book.title),
+      ]);
+      _libTrieEntries = entries;
+    }
+    return _libTrie!;
   }
 
-  Future<void> _search(String q) async {
-    final repo = ref.read(booksRepositoryProvider);
-    final (libExact, libClose) = await repo.lookupInLibrary(q);
-    final (checkExact, checkClose) = await repo.lookupInCheck(q);
-    if (!mounted) return;
-    setState(() {
-      _searched = true;
-      _libraryExact = libExact;
-      _libraryClose = libClose;
-      _checkExact = checkExact;
-      _checkClose = checkClose;
-    });
+  TitleTrie _checkTrieFor(List<CheckEntry> entries) {
+    if (!identical(_checkTrieEntries, entries)) {
+      _checkTrie = wishlistTrie(entries);
+      _checkTrieEntries = entries;
+    }
+    return _checkTrie!;
+  }
+
+  List<Book> _libraryResults(AsyncValue<List<LibraryEntry>> lib, String query) {
+    final entries = lib.valueOrNull ?? const <LibraryEntry>[];
+    final trie = _libTrieFor(entries);
+    return [
+      for (final e
+          in hybridSearch(entries, (e) => e.book.title, (e) => e.id, trie, query))
+        e.book,
+    ];
+  }
+
+  List<Book> _wishlistResults(AsyncValue<List<CheckEntry>> check, String query) {
+    final entries = check.valueOrNull ?? const <CheckEntry>[];
+    final trie = _checkTrieFor(entries);
+    return [
+      for (final e
+          in hybridSearch(entries, (e) => e.book.title, (e) => e.id, trie, query))
+        e.book,
+    ];
   }
 
   @override
   Widget build(BuildContext context) {
+    final lib = ref.watch(allLibraryProvider);
+    final check = ref.watch(allCheckProvider);
+    final query = _query.trim();
+
     return Scaffold(
       appBar: AppBar(
         title: TextField(
@@ -65,25 +84,23 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             hintText: 'Search books…',
             border: InputBorder.none,
           ),
-          onChanged: _onChanged,
+          onChanged: (v) => setState(() => _query = v),
         ),
       ),
-      body: !_searched
+      body: query.isEmpty
           ? const Center(child: Text('Type to search your library and wishlist'))
           : ListView(
               children: [
                 _section(
                   context,
                   'Library',
-                  _libraryExact == null ? _libraryClose : [_libraryExact!],
-                  exact: _libraryExact != null,
+                  _libraryResults(lib, query),
                   onBook: (b) => _libraryActions(context, b),
                 ),
                 _section(
                   context,
                   'Wishlist',
-                  _checkExact == null ? _checkClose : [_checkExact!],
-                  exact: _checkExact != null,
+                  _wishlistResults(check, query),
                   onBook: (b) => _checkActions(context, b),
                   onLongPress: (b) => _wishlistLongPress(b),
                 ),
@@ -96,7 +113,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     BuildContext context,
     String title,
     List<Book> books, {
-    required bool exact,
     required void Function(Book) onBook,
     void Function(Book)? onLongPress,
   }) {
@@ -106,10 +122,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-          child: Text(
-            '$title${exact ? '' : ' — close matches'}',
-            style: theme.textTheme.titleSmall,
-          ),
+          child: Text(title, style: theme.textTheme.titleSmall),
         ),
         if (books.isEmpty)
           Padding(
@@ -190,7 +203,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     }
     await ref.read(booksRepositoryProvider).removeFromLibrary(book.title);
     _invalidate();
-    _search(_controller.text);
   }
 
   Future<void> _checkActions(BuildContext context, Book book) async {
@@ -252,7 +264,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     }
     if (!mounted) return;
     _invalidate();
-    _search(_controller.text);
   }
 
   void _invalidate() {

@@ -2,17 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../../core/trie.dart';
 import '../../data/models.dart';
 import '../../widgets/book_tile.dart';
 import 'book_actions.dart';
 import 'list_kind.dart';
 
 /// The library or wishlist list. Long-press enters multi-select mode with a
-/// trash FAB for removing the selection.
+/// trash FAB; a search icon in its own app bar filters the list in place.
 class BookListScreen extends ConsumerStatefulWidget {
   final ListKind kind;
+  final VoidCallback onBackToHome;
 
-  const BookListScreen({super.key, required this.kind});
+  const BookListScreen({
+    super.key,
+    required this.kind,
+    required this.onBackToHome,
+  });
 
   @override
   ConsumerState<BookListScreen> createState() => _BookListScreenState();
@@ -20,19 +26,48 @@ class BookListScreen extends ConsumerStatefulWidget {
 
 class _BookListScreenState extends ConsumerState<BookListScreen> {
   final Set<int> _selected = {};
+  final _searchController = TextEditingController();
+  bool _searching = false;
+  String _query = '';
+  TitleTrie? _trie;
+  List<Object?>? _trieEntries;
 
   bool get _isLibrary => widget.kind == ListKind.library;
   bool get _selecting => _selected.isNotEmpty;
 
-  int _idOf(dynamic e) =>
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  int _idOf(Object? e) =>
       _isLibrary ? (e as LibraryEntry).id : (e as CheckEntry).id;
 
-  Book _bookOf(dynamic e) =>
+  Book _bookOf(Object? e) =>
       _isLibrary ? (e as LibraryEntry).book : (e as CheckEntry).book;
+
+  TitleTrie _trieFor(List<Object?> entries) {
+    if (!identical(_trieEntries, entries)) {
+      _trie = TitleTrie.buildFrom([
+        for (final e in entries) (_idOf(e), _bookOf(e).title),
+      ]);
+      _trieEntries = entries;
+    }
+    return _trie!;
+  }
 
   void _toggle(int id) {
     setState(() {
       if (!_selected.remove(id)) _selected.add(id);
+    });
+  }
+
+  void _exitSearch() {
+    _searchController.clear();
+    setState(() {
+      _searching = false;
+      _query = '';
     });
   }
 
@@ -89,6 +124,34 @@ class _BookListScreenState extends ConsumerState<BookListScreen> {
     final selecting = _selecting;
 
     return Scaffold(
+      appBar: AppBar(
+        leading: BackButton(onPressed: widget.onBackToHome),
+        title: _searching
+            ? TextField(
+                controller: _searchController,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  hintText: 'Search library…',
+                  border: InputBorder.none,
+                ),
+                onChanged: (v) => setState(() => _query = v),
+              )
+            : Text(_isLibrary ? 'Library' : 'Wishlist'),
+        actions: [
+          if (_searching)
+            IconButton(
+              icon: const Icon(Icons.close),
+              tooltip: 'Close search',
+              onPressed: _exitSearch,
+            )
+          else
+            IconButton(
+              icon: const Icon(Icons.search),
+              tooltip: 'Search',
+              onPressed: () => setState(() => _searching = true),
+            ),
+        ],
+      ),
       floatingActionButton: selecting
           ? FloatingActionButton(
               onPressed: _removeSelected,
@@ -112,8 +175,29 @@ class _BookListScreenState extends ConsumerState<BookListScreen> {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => Center(child: Text('Error: $e')),
           data: (entries) {
-            if (entries.isEmpty) {
+            final entryList = entries as List<Object?>;
+            if (entryList.isEmpty) {
               return _empty(context);
+            }
+            var visible = entryList;
+            final query = _query.trim();
+            if (query.isNotEmpty) {
+              final trie = _trieFor(entryList);
+              visible = hybridSearch(
+                entryList,
+                (e) => _bookOf(e).title,
+                _idOf,
+                trie,
+                query,
+              );
+              if (visible.isEmpty) {
+                return Center(
+                  child: Text(
+                    'No matches for "$query"',
+                    textAlign: TextAlign.center,
+                  ),
+                );
+              }
             }
             return Column(
               children: [
@@ -121,12 +205,13 @@ class _BookListScreenState extends ConsumerState<BookListScreen> {
                 Expanded(
                   child: ListView.builder(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    itemCount: entries.length,
+                    itemCount: visible.length,
                     itemBuilder: (_, i) {
-                      final e = entries[i];
+                      final e = visible[i];
                       final id = _idOf(e);
                       final book = _bookOf(e);
-                      final isbn = _isLibrary ? (e as LibraryEntry).isbn : null;
+                      final isbn =
+                          _isLibrary ? (e as LibraryEntry).isbn : null;
                       final addedAt = _isLibrary
                           ? (e as LibraryEntry).addedAt
                           : (e as CheckEntry).addedAt;

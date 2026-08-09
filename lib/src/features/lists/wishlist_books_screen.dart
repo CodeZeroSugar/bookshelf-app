@@ -60,7 +60,7 @@ class _WishlistBooksScreenState extends ConsumerState<WishlistBooksScreen> {
     if (!identical(_trieAll, all) ||
         !identical(_trieMembership, membership) ||
         _trieWishlistId != wishlistId) {
-      _trie = TitleTrie.build(scopeList);
+      _trie = wishlistTrie(scopeList);
       _trieAll = all;
       _trieMembership = membership;
       _trieWishlistId = wishlistId;
