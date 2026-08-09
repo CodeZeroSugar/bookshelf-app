@@ -191,7 +191,7 @@ class BooksRepository {
     final norm = normalize(book.title);
     if (norm.isEmpty) return const <Book>[];
     if (await _getLibraryRow(norm) != null) return const <Book>[];
-    return _closeMatches('user_library', norm);
+    return _duplicateMatches('user_library', norm);
   }
 
   /// Close matches for a book about to be added to the wishlist. Empty when
@@ -200,7 +200,7 @@ class BooksRepository {
     final norm = normalize(book.title);
     if (norm.isEmpty) return const <Book>[];
     if (await _getCheckRow(norm) != null) return const <Book>[];
-    return _closeMatches('check_against', norm);
+    return _duplicateMatches('check_against', norm);
   }
 
   /// Close matches for a book about to be added to a named wishlist, scoped to
@@ -212,7 +212,7 @@ class BooksRepository {
     final rows = (await booksInWishlist(wishlistId)).map((e) => e.book).toList();
     if (rows.any((b) => normalize(b.title) == norm)) return const <Book>[];
     final titles = rows.map((b) => normalize(b.title)).toList();
-    final matches = closeMatches(norm, titles);
+    final matches = duplicateMatches(norm, titles);
     return [
       for (final t in matches)
         for (final b in rows)
@@ -465,6 +465,29 @@ class BooksRepository {
     return [
       for (final t in matches)
         for (final r in all)
+          if (r.normalizedTitle == t) Book(r.title, r.author),
+    ];
+  }
+
+  /// Strict same-book matches used by the add-validation gates, mirroring
+  /// [_closeMatches] but filtering with [duplicateMatches].
+  Future<List<Book>> _duplicateMatches(String table, String norm) async {
+    if (table == 'check_against') {
+      final rows = await db.select(db.checkAgainst).get();
+      final titles = rows.map((r) => r.normalizedTitle).toList();
+      final matches = duplicateMatches(norm, titles);
+      return [
+        for (final t in matches)
+          for (final r in rows)
+            if (r.normalizedTitle == t) Book(r.title, r.author),
+      ];
+    }
+    final rows = await db.select(db.userLibrary).get();
+    final titles = rows.map((r) => r.normalizedTitle).toList();
+    final matches = duplicateMatches(norm, titles);
+    return [
+      for (final t in matches)
+        for (final r in rows)
           if (r.normalizedTitle == t) Book(r.title, r.author),
     ];
   }

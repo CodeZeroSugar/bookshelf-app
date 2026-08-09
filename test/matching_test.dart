@@ -64,4 +64,52 @@ void main() {
       expect(closeMatches('zzzz', ['aaaa', 'bbbb']), isEmpty);
     });
   });
+
+  group('isDuplicateTitle', () {
+    test('matches typos', () {
+      expect(isDuplicateTitle('litle blue truck', 'little blue truck'), isTrue);
+      expect(isDuplicateTitle('swimyy', 'swimmy'), isTrue);
+    });
+
+    test('matches leading/trailing word variations', () {
+      expect(isDuplicateTitle('blue truck', 'little blue truck'), isTrue);
+      expect(isDuplicateTitle('little blue truck', 'little blue truck a board book'),
+          isTrue);
+    });
+
+    test('rejects single-word containment', () {
+      for (final t in ['blue', 'truck', 'little']) {
+        expect(isDuplicateTitle(t, 'little blue truck'), isFalse,
+            reason: '$t should not be a duplicate of Little Blue Truck');
+      }
+    });
+
+    test('rejects distinct rhyming titles', () {
+      for (final t in [
+        'raccoon on the moon',
+        'crow in the snow',
+        'who is on the farm',
+      ]) {
+        expect(isDuplicateTitle('room on the broom', t), isFalse,
+            reason: '$t should not be a duplicate of Room on the Broom');
+      }
+    });
+
+    test('exact matches are excluded', () {
+      expect(isDuplicateTitle('little blue truck', 'little blue truck'), isFalse);
+    });
+  });
+
+  group('duplicateMatches', () {
+    test('filters normalized titles', () {
+      final titles = [
+        'little blue truck',
+        'raccoon on the moon',
+        'blue truck',
+      ];
+      final result = duplicateMatches('litle blue truck', titles);
+      expect(result, containsAll(['little blue truck', 'blue truck']));
+      expect(result, isNot(contains('raccoon on the moon')));
+    });
+  });
 }

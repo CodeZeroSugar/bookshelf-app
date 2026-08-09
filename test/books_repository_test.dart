@@ -172,6 +172,16 @@ void main() {
     expect(close.map((b) => b.title), contains('Little Blue Truck'));
   });
 
+  test('closeMatchesInLibrary ignores distinct rhyming titles', () async {
+    await repo.addToLibrary(const Book('Raccoon on the Moon', ''));
+    await repo.addToLibrary(const Book('Crow in the Snow', ''));
+    await repo.addToLibrary(const Book('Who is on the Farm?', ''));
+
+    final close = await repo.closeMatchesInLibrary(
+        const Book('Room on the Broom', ''));
+    expect(close, isEmpty);
+  });
+
   test('closeMatchesInCheck finds no, exact, and subtitle variants', () async {
     await repo.addToCheck(const Book('Little Blue Truck', ''));
 

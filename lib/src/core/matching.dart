@@ -67,3 +67,35 @@ List<String> closeMatches(
   });
   return scored.take(limit).map((e) => e.$2).toList();
 }
+
+/// Tight same-book check for add-validation: near-identical titles (typo-level
+/// similarity) or one title being the other with extra leading/trailing words
+/// (a 2+ word sequence of one contained within the other). Exact matches are
+/// handled elsewhere.
+bool isDuplicateTitle(String a, String b) {
+  if (a == b) return false;
+  if (similarity(a, b) >= 0.8) return true;
+  return _containsWordSequence(a, b) || _containsWordSequence(b, a);
+}
+
+/// Normalized titles that would count as the same book as [query].
+List<String> duplicateMatches(String query, List<String> titles) =>
+    [for (final t in titles) if (isDuplicateTitle(query, t)) t];
+
+/// Whether [a] (at least two words) appears in order inside [b].
+bool _containsWordSequence(String a, String b) {
+  final wa = a.split(' ');
+  final wb = b.split(' ');
+  if (wa.length < 2 || wa.length > wb.length) return false;
+  for (var i = 0; i + wa.length <= wb.length; i++) {
+    var match = true;
+    for (var j = 0; j < wa.length; j++) {
+      if (wb[i + j] != wa[j]) {
+        match = false;
+        break;
+      }
+    }
+    if (match) return true;
+  }
+  return false;
+}
