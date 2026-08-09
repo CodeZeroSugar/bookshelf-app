@@ -1,5 +1,6 @@
 import 'package:bookshelf/src/core/isbn.dart';
 import 'package:bookshelf/src/core/open_library.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -121,6 +122,28 @@ void main() {
       await client.lookup('9780306406157');
       await client.lookup('9780306406157');
       expect(calls, 1);
+    });
+
+    test('tolerates network and unexpected fetch failures', () async {
+      final network = OpenLibraryClient(
+        fetch: (isbn) async =>
+            throw DioException(requestOptions: RequestOptions(path: '')),
+      );
+      expect(await network.lookup('9780306406157'), isNull);
+
+      final unexpected = OpenLibraryClient(
+        fetch: (isbn) async => throw StateError('boom'),
+      );
+      expect(await unexpected.lookup('9780306406157'), isNull);
+    });
+
+    test('returns null for malformed responses', () async {
+      final noTitle = OpenLibraryClient(fetch: (isbn) async => {'authors': []});
+      expect(await noTitle.lookup('9780306406157'), isNull);
+
+      final blankTitle =
+          OpenLibraryClient(fetch: (isbn) async => {'title': '   '});
+      expect(await blankTitle.lookup('9780306406157'), isNull);
     });
   });
 }

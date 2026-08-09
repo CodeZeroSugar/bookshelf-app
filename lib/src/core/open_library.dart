@@ -56,7 +56,7 @@ class OpenLibraryClient {
       final book = Book(title.trim(), _allAuthors(data['authors']));
       _cache[isbn] = book;
       return book;
-    } on DioException {
+    } catch (_) {
       return null;
     }
   }
