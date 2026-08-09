@@ -70,10 +70,14 @@ List<T> hybridSearch<T>(
   final titles = items.map((e) => normalize(titleOf(e))).toList();
   final fuzzy = closeMatches(norm, titles,
       limit: titles.isEmpty ? 1 : titles.length);
+  final byNorm = <String, List<T>>{};
+  for (final e in items) {
+    byNorm.putIfAbsent(normalize(titleOf(e)), () => <T>[]).add(e);
+  }
   final fuzzyHits = [
     for (final m in fuzzy)
-      for (final e in items)
-        if (normalize(titleOf(e)) == m && !trieIds!.contains(idOf(e))) e,
+      for (final e in byNorm[m] ?? <T>[])
+        if (!trieIds!.contains(idOf(e))) e,
   ];
 
   return [...trieHits, ...fuzzyHits];
