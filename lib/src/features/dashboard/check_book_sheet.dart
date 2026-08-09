@@ -24,7 +24,9 @@ Future<CheckBookChoice?> showCheckBookOptions(
           ListTile(
             leading: const Icon(Icons.menu_book),
             title: Text(book.display),
-            subtitle: exists ? Text(_where(inLibrary, inWishlist)) : null,
+            subtitle: Text(
+              exists ? _where(inLibrary, inWishlist) : 'Not in Library or Wishlist',
+            ),
           ),
           if (!exists) ...[
             ListTile(
