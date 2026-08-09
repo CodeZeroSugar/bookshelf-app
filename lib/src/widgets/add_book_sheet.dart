@@ -17,18 +17,36 @@ class AddedBook {
 /// barcode-scan button that auto-fills from Open Library.
 class AddBookSheet extends ConsumerStatefulWidget {
   final String actionLabel;
+  final bool autofocus;
+  final String submitLabel;
 
-  const AddBookSheet({super.key, required this.actionLabel});
+  const AddBookSheet({
+    super.key,
+    required this.actionLabel,
+    this.autofocus = false,
+    this.submitLabel = 'Add',
+  });
 
-  static Future<AddedBook?> show(BuildContext context, String actionLabel) {
+  static Future<AddedBook?> show(
+    BuildContext context,
+    String actionLabel, {
+    bool autofocus = false,
+    String submitLabel = 'Add',
+  }) {
     return showModalBottomSheet<AddedBook>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => Padding(
+      builder: (ctx) => Padding(
         padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom,
+          bottom: MediaQuery.of(ctx).viewInsets.bottom,
         ),
-        child: AddBookSheet(actionLabel: actionLabel),
+        child: SingleChildScrollView(
+          child: AddBookSheet(
+            actionLabel: actionLabel,
+            autofocus: autofocus,
+            submitLabel: submitLabel,
+          ),
+        ),
       ),
     );
   }
@@ -84,7 +102,7 @@ class _AddBookSheetState extends ConsumerState<AddBookSheet> {
             const SizedBox(height: 16),
             TextField(
               controller: _title,
-              autofocus: true,
+              autofocus: widget.autofocus,
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(
                 labelText: 'Title',
@@ -113,7 +131,7 @@ class _AddBookSheetState extends ConsumerState<AddBookSheet> {
             const SizedBox(height: 16),
             FilledButton(
               onPressed: _submit,
-              child: const Text('Add'),
+              child: Text(widget.submitLabel),
             ),
           ],
         ),

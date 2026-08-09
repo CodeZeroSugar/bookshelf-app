@@ -199,9 +199,28 @@ Future<void> addBookFlow(
   final label = isLibrary ? 'Add to library' : 'Add to wishlist';
   final added = await AddBookSheet.show(context, label);
   if (added == null || !context.mounted) return;
+  await addKnownBook(
+    context,
+    ref,
+    book: Book(added.title, added.author),
+    isbn: added.isbn,
+    isLibrary: isLibrary,
+    targetWishlistId: targetWishlistId,
+  );
+}
 
+/// Adds a book whose title/author are already known (e.g. from a scan or the
+/// dashboard check): duplicate/close-match/library gates, insert, optional
+/// named-wishlist handling, then the result dialog.
+Future<void> addKnownBook(
+  BuildContext context,
+  WidgetRef ref, {
+  required Book book,
+  String? isbn,
+  required bool isLibrary,
+  int? targetWishlistId,
+}) async {
   final repo = ref.read(booksRepositoryProvider);
-  final book = Book(added.title, added.author);
 
   if (!isLibrary) {
     final (inLibrary, _) = await repo.lookupInLibrary(book.title);
@@ -231,7 +250,7 @@ Future<void> addBookFlow(
   }
 
   final result = isLibrary
-      ? await repo.addToLibrary(book, isbn: added.isbn)
+      ? await repo.addToLibrary(book, isbn: isbn)
       : await repo.addToCheck(book);
 
   ref.invalidate(countsProvider);
