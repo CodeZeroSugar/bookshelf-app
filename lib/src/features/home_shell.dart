@@ -72,13 +72,13 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           const WishlistTab(),
         ],
       ),
-      floatingActionButton: _index == 0
-          ? null
-          : FloatingActionButton.extended(
+      floatingActionButton: _index == 2
+          ? FloatingActionButton.extended(
               onPressed: _addBook,
               icon: const Icon(Icons.add),
-              label: Text(_index == 1 ? 'Add book' : 'Add to wishlist'),
-            ),
+              label: const Text('Add to wishlist'),
+            )
+          : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
