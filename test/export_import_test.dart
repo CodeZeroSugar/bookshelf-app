@@ -79,4 +79,41 @@ void main() {
       expect(parsed, books);
     });
   });
+
+  group('parseBooksJson stress/faults', () {
+    test('parses a large array without crashing', () {
+      final entries = [
+        for (var i = 0; i < 2000; i++) '{"title": "Book $i"}',
+      ].join(',');
+      final r = parseBooksJson('[$entries]');
+      expect(r.length, 2000);
+    });
+
+    test('rejects deeply nested and mixed-type arrays', () {
+      expect(() => parseBooksJson('[[[[{"title": "X"}]]]]'),
+          throwsA(isA<ImportException>()));
+      expect(() => parseBooksJson('[{"title": "X"}, 5, "s", null]'),
+          throwsA(isA<ImportException>()));
+    });
+
+    test('rejects non-object top-level JSON', () {
+      expect(() => parseBooksJson('42'), throwsA(isA<ImportException>()));
+      expect(() => parseBooksJson('"string"'), throwsA(isA<ImportException>()));
+      expect(() => parseBooksJson('null'), throwsA(isA<ImportException>()));
+    });
+
+    test('handles very long title/author strings', () {
+      final long = 'x' * 100000;
+      final r = parseBooksJson('{"title": "$long", "author": "$long"}');
+      expect(r.single.title.length, 100000);
+      expect(r.single.author.length, 100000);
+    });
+
+    test('rejects wrong-typed title and author', () {
+      expect(() => parseBooksJson('{"title": 123}'),
+          throwsA(isA<ImportException>()));
+      expect(() => parseBooksJson('{"title": "X", "author": 123}'),
+          throwsA(isA<ImportException>()));
+    });
+  });
 }
