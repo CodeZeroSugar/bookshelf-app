@@ -12,9 +12,10 @@ and the matching semantics are identical.
 ## Features
 
 - **Dashboard** — live counts of your library, wishlist, and overlaps; tap a
-  card to jump to that section
+  card to jump to that section. Search, Compare, and Settings live here.
 - **Library** and **Wishlist** — add, edit, and remove books; adding a
-  duplicate reports the existing entry and re-alerts any wishlist hit
+  duplicate reports the existing entry and re-alerts any wishlist hit.
+  Long-press for multi-select delete.
 - **Named wishlists** — organize wishlist books into custom lists (a book can
   live in several); long-press multi-select to add to or remove from a list
 - **Close-match detection** — adding a near-duplicate (e.g. a scan that returns
@@ -23,7 +24,9 @@ and the matching semantics are identical.
 - **Barcode scanning** — scan EAN-13/ISBN-13 or UPC-A barcodes, look up
   title/authors via the free keyless Open Library API, and auto-fill the add
   form (ISBN is cached per book, so re-scans skip the network)
-- **Search** — fuzzy title search with close-match suggestions for typos
+- **Autocomplete search** — trie-based search that narrows as you type:
+  Library and Wishlist filter in place from their own app bars, while the
+  dashboard search covers both lists at once. Fuzzy suggestions catch typos.
 - **Compare** — records library/wishlist overlaps (updates automatically);
   matches and missing are grouped into expandable per-wishlist sections
 - **Amazon price search** — from any book, jump to its Amazon results in the
@@ -33,7 +36,7 @@ and the matching semantics are identical.
   desktop tool
 - **About & Help** — installed version, changelog, and an open-source
   libraries page with licenses
-- Light and dark Material 3 themes
+- **Theme** — System / Light / Dark choice in Settings
 
 ## Getting started
 
@@ -98,6 +101,7 @@ lib/
     app.dart                       MaterialApp.router + GoRouter routes
     core/
       matching.dart                normalize(), levenshtein, similarity, closeMatches
+      trie.dart                    TitleTrie + hybridSearch (autocomplete search)
       amazon.dart                  Amazon search deep link (url_launcher)
       export.dart / import.dart    JSON/CSV/Text write + strict JSON parse
       isbn.dart                    ISBN-13/EAN-13 + ISBN-10 + UPC-A conversion
@@ -110,15 +114,18 @@ lib/
       books_repository.dart        repository ported from bookshelf-db store.Store
       models.dart                  plain Dart models
     features/
-      home_shell.dart              3 tabs: Dashboard, Library, Wishlist
+      home_shell.dart              bottom nav + Home app bar (search/compare/settings)
       dashboard/ library/ search/ compare/ settings/ scan/
       library/                     book_actions (shared book sheet), wishlist
-                                   overview + book lists, multi-select
-      settings/                    settings + help and changelog screens
+                                   overview + book lists, multi-select, in-place
+                                   search; Library and Wishlist have their own
+                                   app bars (back-to-home + search)
+      settings/                    settings (theme choice, exports, about) +
+                                   help and changelog screens
     widgets/                       shared UI: add sheet, result dialog, close
                                    match dialogs, book tile, wishlist dialogs
-test/                              matching, repository, export/import, isbn
-                                   lookup, schema migration, widget tests
+test/                              matching, trie, repository, export/import,
+                                   isbn lookup, schema migration, widget tests
 ```
 
 ## License
