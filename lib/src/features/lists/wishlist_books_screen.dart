@@ -204,11 +204,6 @@ class _WishlistBooksScreenState extends ConsumerState<WishlistBooksScreen> {
             : Text(widget.scope.title),
         actions: [
           if (selecting) ...[
-            if (_isAll)
-              TextButton(
-                onPressed: _addToNamedWishlist,
-                child: const Text('Add to wishlist'),
-              ),
             IconButton(
               icon: const Icon(Icons.close),
               tooltip: 'Cancel selection',
@@ -230,12 +225,28 @@ class _WishlistBooksScreenState extends ConsumerState<WishlistBooksScreen> {
         ],
       ),
       floatingActionButton: selecting
-          ? FloatingActionButton(
-              onPressed: _isAll ? _removeFromAll : _removeFromWishlist,
-              tooltip: 'Remove selected',
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Theme.of(context).colorScheme.onError,
-              child: const Icon(Icons.delete_outline),
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (_isAll) ...[
+                  FloatingActionButton(
+                    heroTag: 'add-to-wishlist-selected',
+                    onPressed: _addToNamedWishlist,
+                    tooltip: 'Add to wishlist',
+                    child: const Icon(Icons.add),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                FloatingActionButton(
+                  heroTag: 'remove-selected',
+                  onPressed: _isAll ? _removeFromAll : _removeFromWishlist,
+                  tooltip: 'Remove selected',
+                  backgroundColor: Theme.of(context).colorScheme.error,
+                  foregroundColor: Theme.of(context).colorScheme.onError,
+                  child: const Icon(Icons.delete_outline),
+                ),
+              ],
             )
           : FloatingActionButton.extended(
               onPressed: () => addBookFlow(
