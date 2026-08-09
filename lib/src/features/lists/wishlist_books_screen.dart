@@ -75,12 +75,7 @@ class _WishlistBooksScreenState extends ConsumerState<WishlistBooksScreen> {
   }
 
   void _enterSelection(int id) {
-    _searchController.clear();
-    setState(() {
-      _selected.add(id);
-      _searching = false;
-      _query = '';
-    });
+    setState(() => _selected.add(id));
   }
 
   void _exitSearch() {
@@ -206,9 +201,7 @@ class _WishlistBooksScreenState extends ConsumerState<WishlistBooksScreen> {
                 ),
                 onChanged: (v) => setState(() => _query = v),
               )
-            : Text(selecting
-                ? '${_selected.length} selected'
-                : widget.scope.title),
+            : Text(widget.scope.title),
         actions: [
           if (selecting) ...[
             if (_isAll)
@@ -289,23 +282,53 @@ class _WishlistBooksScreenState extends ConsumerState<WishlistBooksScreen> {
               );
             }
           }
-          return ListView.builder(
-            itemCount: visible.length,
-            itemBuilder: (_, i) {
-              final e = visible[i];
-              return BookTile(
-                book: e.book,
-                showSelector: selecting,
-                selected: _selected.contains(e.id),
-                onLongPress: () => _enterSelection(e.id),
-                onTap: () => selecting
-                    ? _toggle(e.id)
-                    : showBookActions(context, ref, e.book,
-                        addedAt: e.addedAt, isLibrary: false),
-              );
-            },
+          return Column(
+            children: [
+              if (selecting) _selectionBar(),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: visible.length,
+                  itemBuilder: (_, i) {
+                    final e = visible[i];
+                    return BookTile(
+                      book: e.book,
+                      showSelector: selecting,
+                      selected: _selected.contains(e.id),
+                      onLongPress: () => _enterSelection(e.id),
+                      onTap: () => selecting
+                          ? _toggle(e.id)
+                          : showBookActions(context, ref, e.book,
+                              addedAt: e.addedAt, isLibrary: false),
+                    );
+                  },
+                ),
+              ),
+            ],
           );
         },
+      ),
+    );
+  }
+
+  Widget _selectionBar() {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surfaceContainerHighest,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Row(
+          children: [
+            const SizedBox(width: 8),
+            Text('${_selected.length} selected',
+                style: theme.textTheme.titleSmall),
+            const Spacer(),
+            IconButton(
+              icon: const Icon(Icons.close),
+              tooltip: 'Cancel selection',
+              onPressed: () => setState(_selected.clear),
+            ),
+          ],
+        ),
       ),
     );
   }
