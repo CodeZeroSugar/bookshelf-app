@@ -16,6 +16,7 @@ Future<void> showBookActions(
   WidgetRef ref,
   Book book, {
   String? isbn,
+  DateTime? addedAt,
   required bool isLibrary,
 }) async {
   final action = await showModalBottomSheet<String>(
@@ -27,6 +28,14 @@ Future<void> showBookActions(
           ListTile(
             leading: const Icon(Icons.menu_book),
             title: Text(book.display),
+            subtitle: addedAt == null
+                ? null
+                : Text(
+                    'added ${_formatDate(addedAt)}',
+                    style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(ctx).colorScheme.outline,
+                        ),
+                  ),
           ),
           ListTile(
             leading: const Icon(Icons.shopping_bag_outlined),
@@ -170,6 +179,11 @@ void _invalidate(WidgetRef ref) {
   ref.invalidate(allWishlistsProvider);
   ref.invalidate(wishlistCountsProvider);
   ref.invalidate(wishlistMembershipsProvider);
+}
+
+String _formatDate(DateTime dt) {
+  final l = dt.toLocal();
+  return '${l.year}-${l.month.toString().padLeft(2, '0')}-${l.day.toString().padLeft(2, '0')}';
 }
 
 /// Runs the full add-a-book flow (sheet, duplicate/close-match/library gates,

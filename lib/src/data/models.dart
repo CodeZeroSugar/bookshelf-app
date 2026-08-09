@@ -38,8 +38,13 @@ class LibraryEntry {
 class CheckEntry {
   final int id;
   final Book book;
+  final DateTime addedAt;
 
-  const CheckEntry({required this.id, required this.book});
+  const CheckEntry({
+    required this.id,
+    required this.book,
+    required this.addedAt,
+  });
 }
 
 /// A record of a book the user owns that is also on the check-against list.

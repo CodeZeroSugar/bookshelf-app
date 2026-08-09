@@ -215,7 +215,8 @@ class _WishlistBooksScreenState extends ConsumerState<WishlistBooksScreen> {
                 onLongPress: () => setState(() => _selected.add(e.id)),
                 onTap: () => selecting
                     ? _toggle(e.id)
-                    : showBookActions(context, ref, e.book, isLibrary: false),
+                    : showBookActions(context, ref, e.book,
+                        addedAt: e.addedAt, isLibrary: false),
               );
             },
           );

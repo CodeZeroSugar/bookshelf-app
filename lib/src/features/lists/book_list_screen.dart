@@ -39,17 +39,17 @@ class BookListScreen extends ConsumerWidget {
               final e = entries[i];
               final book = _isLibrary ? (e as LibraryEntry).book : (e as CheckEntry).book;
               final isbn = _isLibrary ? (e as LibraryEntry).isbn : null;
-              final subtitle = _isLibrary
-                  ? 'added ${_formatDate((e as LibraryEntry).addedAt)}'
-                  : null;
+              final addedAt = _isLibrary
+                  ? (e as LibraryEntry).addedAt
+                  : (e as CheckEntry).addedAt;
               return BookTile(
                 book: book,
-                subtitle: subtitle,
                 onTap: () => showBookActions(
                   context,
                   ref,
                   book,
                   isbn: isbn,
+                  addedAt: addedAt,
                   isLibrary: _isLibrary,
                 ),
               );
@@ -85,10 +85,5 @@ class BookListScreen extends ConsumerWidget {
         ),
       ],
     );
-  }
-
-  String _formatDate(DateTime dt) {
-    final l = dt.toLocal();
-    return '${l.year}-${l.month.toString().padLeft(2, '0')}-${l.day.toString().padLeft(2, '0')}';
   }
 }

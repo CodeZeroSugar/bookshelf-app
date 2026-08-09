@@ -224,7 +224,7 @@ class BooksRepository {
 
   Future<List<CheckEntry>> allCheckAgainst() async {
     final rows = await (db.select(db.checkAgainst)..orderBy([(t) => OrderingTerm(expression: t.title, mode: OrderingMode.asc)])).get();
-    return rows.map((r) => CheckEntry(id: r.id, book: Book(r.title, r.author))).toList();
+    return rows.map((r) => CheckEntry(id: r.id, book: Book(r.title, r.author), addedAt: r.addedAt)).toList();
   }
 
   Future<List<LibraryEntry>> allLibrary() async {
@@ -246,7 +246,7 @@ class BooksRepository {
     final rows = await query.get();
     return rows.map((r) {
       final c = r.readTable(db.checkAgainst);
-      return CheckEntry(id: c.id, book: Book(c.title, c.author));
+      return CheckEntry(id: c.id, book: Book(c.title, c.author), addedAt: c.addedAt);
     }).toList();
   }
 
@@ -291,7 +291,7 @@ class BooksRepository {
       final c = r.readTable(db.checkAgainst);
       return Match(
         library: _toLibraryEntry(l),
-        check: CheckEntry(id: c.id, book: Book(c.title, c.author)),
+        check: CheckEntry(id: c.id, book: Book(c.title, c.author), addedAt: c.addedAt),
       );
     }).toList();
   }
@@ -362,7 +362,7 @@ class BooksRepository {
       .get();
     return rows.map((r) {
       final c = r.readTable(db.checkAgainst);
-      return CheckEntry(id: c.id, book: Book(c.title, c.author));
+      return CheckEntry(id: c.id, book: Book(c.title, c.author), addedAt: c.addedAt);
     }).toList();
   }
 
