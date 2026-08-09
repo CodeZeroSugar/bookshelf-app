@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../../core/trie.dart';
+import '../../data/models.dart';
 import '../../widgets/book_tile.dart';
 import '../../widgets/wishlist_dialogs.dart';
 import 'book_actions.dart';
@@ -35,12 +37,57 @@ class WishlistBooksScreen extends ConsumerStatefulWidget {
 
 class _WishlistBooksScreenState extends ConsumerState<WishlistBooksScreen> {
   final Set<int> _selected = {};
+  final _searchController = TextEditingController();
+  bool _searching = false;
+  String _query = '';
+  TitleTrie? _trie;
+  List<CheckEntry>? _trieAll;
+  Map<int, List<int>>? _trieMembership;
+  int? _trieWishlistId;
 
   bool get _isAll => widget.scope.all;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  /// The trie for the current scope, rebuilt only when the underlying list or
+  /// membership changes (not on every keystroke).
+  TitleTrie _trieFor(List<CheckEntry> scopeList, List<CheckEntry> all,
+      Map<int, List<int>> membership, int? wishlistId) {
+    if (!identical(_trieAll, all) ||
+        !identical(_trieMembership, membership) ||
+        _trieWishlistId != wishlistId) {
+      _trie = TitleTrie.build(scopeList);
+      _trieAll = all;
+      _trieMembership = membership;
+      _trieWishlistId = wishlistId;
+    }
+    return _trie!;
+  }
 
   void _toggle(int id) {
     setState(() {
       if (!_selected.remove(id)) _selected.add(id);
+    });
+  }
+
+  void _enterSelection(int id) {
+    _searchController.clear();
+    setState(() {
+      _selected.add(id);
+      _searching = false;
+      _query = '';
+    });
+  }
+
+  void _exitSearch() {
+    _searchController.clear();
+    setState(() {
+      _searching = false;
+      _query = '';
     });
   }
 
@@ -149,7 +196,19 @@ class _WishlistBooksScreenState extends ConsumerState<WishlistBooksScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(selecting ? '${_selected.length} selected' : widget.scope.title),
+        title: _searching
+            ? TextField(
+                controller: _searchController,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  hintText: 'Search this wishlist…',
+                  border: InputBorder.none,
+                ),
+                onChanged: (v) => setState(() => _query = v),
+              )
+            : Text(selecting
+                ? '${_selected.length} selected'
+                : widget.scope.title),
         actions: [
           if (selecting) ...[
             if (_isAll)
@@ -161,6 +220,18 @@ class _WishlistBooksScreenState extends ConsumerState<WishlistBooksScreen> {
               icon: const Icon(Icons.close),
               tooltip: 'Cancel selection',
               onPressed: () => setState(_selected.clear),
+            ),
+          ] else if (_searching) ...[
+            IconButton(
+              icon: const Icon(Icons.close),
+              tooltip: 'Close search',
+              onPressed: _exitSearch,
+            ),
+          ] else ...[
+            IconButton(
+              icon: const Icon(Icons.search),
+              tooltip: 'Search',
+              onPressed: () => setState(() => _searching = true),
             ),
           ],
         ],
@@ -204,15 +275,29 @@ class _WishlistBooksScreenState extends ConsumerState<WishlistBooksScreen> {
               ),
             );
           }
+          var visible = list;
+          final query = _query.trim();
+          if (query.isNotEmpty) {
+            final trie = _trieFor(list, entries, membership, wishlistId);
+            visible = searchWishlistEntries(list, trie, query);
+            if (visible.isEmpty) {
+              return Center(
+                child: Text(
+                  'No matches for "$query"',
+                  textAlign: TextAlign.center,
+                ),
+              );
+            }
+          }
           return ListView.builder(
-            itemCount: list.length,
+            itemCount: visible.length,
             itemBuilder: (_, i) {
-              final e = list[i];
+              final e = visible[i];
               return BookTile(
                 book: e.book,
                 showSelector: selecting,
                 selected: _selected.contains(e.id),
-                onLongPress: () => setState(() => _selected.add(e.id)),
+                onLongPress: () => _enterSelection(e.id),
                 onTap: () => selecting
                     ? _toggle(e.id)
                     : showBookActions(context, ref, e.book,
